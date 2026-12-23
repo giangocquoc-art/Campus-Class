@@ -109,7 +109,7 @@ Before writing a migration:
 5. Include RLS and explicit grants/revokes for every new exposed table. Table privileges and RLS are separate controls.
 6. Ensure USING and WITH CHECK predicates protect both row access and updates that could reassign tenant/owner identifiers.
 7. Keep privileged functions in the non-exposed private schema where appropriate; use a fixed/empty search_path, schema-qualify object references, validate auth.uid() and revoke default PUBLIC/`anon` execution. Grant only the required authenticated/server roles.
-8. Avoid recursive RLS policies. Reuse the reviewed helpers in the core migration where possible: private.current_college_id(), private.current_role(), private.is_admin(uuid), private.is_faculty_in_class(uuid), private.is_enrolled_in_class(uuid), private.can_manage_class(uuid), private.can_access_class(uuid), private.can_access_assignment(uuid), private.assignment_belongs_to_class(uuid, uuid), and private.can_view_profile(uuid).
+8. Avoid recursive RLS policies. Reuse the reviewed helpers in the core migration where possible: campusclass_private.current_college_id(), campusclass_private.current_role(), campusclass_private.is_admin(uuid), campusclass_private.is_faculty_in_class(uuid), campusclass_private.is_enrolled_in_class(uuid), campusclass_private.can_manage_class(uuid), campusclass_private.can_access_class(uuid), campusclass_private.can_access_assignment(uuid), campusclass_private.assignment_belongs_to_class(uuid, uuid), and campusclass_private.can_view_profile(uuid).
 9. Do not grant direct Data API access to sensitive fields such as enrollment-code hashes, submission writes, evaluation writes, invitation token hashes or quiz answer keys. Use explicit column-level grants only where they are demonstrably safe.
 10. Test migrations against a clean disposable database and validate upgrade behavior. A successful file write is not a successful migration.
 Never drop/recreate production data to make a migration pass. Do not change existing migration history without a documented recovery plan.
@@ -123,7 +123,7 @@ Critical data boundaries
 - quiz_questions.answer_key is sensitive. Do not select it in student-facing code or expose it via a PostgREST grant. High-stakes assessments require a private answer-key store and server-side grading before activation.
 - Certificate verification must expose only minimal verification fields through a deliberate lookup endpoint. Do not grant anonymous table-wide certificate listing.
 - Class stream posts, comments and chat must be checked against class membership and class roles. Private comments must remain private to their intended audience.
-- Notes and to-do items are owner-private. Never let a faculty or administrator read them merely because they are in the same college.
+- Notes and to-do items are owner-campusclass_private. Never let a faculty or administrator read them merely because they are in the same college.
 6. Supabase Storage
 - Keep assignment references, student submissions, and profile images in private buckets.
 - Preserve and validate the documented path format and the RLS checks in storage.objects policies. The original core migration uses paths incorporating college, class, assignment, and (for student submissions) student IDs.
@@ -194,7 +194,7 @@ npm run lint
 npm run build
 Local development:
 cp .env.example .env.local
-# Fill in the Supabase URL and publishable key; keep server-only secrets private.
+# Fill in the Supabase URL and publishable key; keep server-only secrets campusclass_private.
 npm run dev
 Database checks (requires Supabase CLI and a running local Supabase stack):
 supabase start
