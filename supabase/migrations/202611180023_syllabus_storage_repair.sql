@@ -26,7 +26,7 @@ create table if not exists public.class_syllabi (
   created_at timestamptz not null default now(),
   unique (college_id, id),
   foreign key (college_id, class_id) references public.classes(college_id, id) on delete cascade,
-  foreign key (college_id, created_by) references public.profiles(college_id, id) on delete restrict
+  foreign key (college_id, created_by) references public.campusclass_profiles(college_id, id) on delete restrict
 );
 
 create index if not exists class_syllabi_class_created_idx
@@ -39,22 +39,22 @@ drop policy if exists "class members read syllabi" on public.class_syllabi;
 create policy "class members read syllabi" on public.class_syllabi
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and (private.is_admin(college_id) or private.is_class_member(class_id))
+  college_id = (select campusclass_private.current_college_id())
+  and (campusclass_private.is_admin(college_id) or campusclass_private.is_class_member(class_id))
 );
 
 drop policy if exists "assigned faculty manage syllabi" on public.class_syllabi;
 create policy "assigned faculty manage syllabi" on public.class_syllabi
 for all to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and (private.is_admin(college_id) or private.is_faculty_in_class(college_id, class_id))
+  college_id = (select campusclass_private.current_college_id())
+  and (campusclass_private.is_admin(college_id) or campusclass_private.is_faculty_in_class(college_id, class_id))
 )
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_admin(college_id)
-    or (created_by = (select auth.uid()) and private.is_faculty_in_class(college_id, class_id))
+    campusclass_private.is_admin(college_id)
+    or (created_by = (select auth.uid()) and campusclass_private.is_faculty_in_class(college_id, class_id))
   )
 );
 
@@ -63,11 +63,11 @@ create policy "class syllabi faculty insert" on storage.objects
 for insert to authenticated
 with check (
   bucket_id = 'class-syllabi'
-  and split_part(name, '/', 1) = (select private.current_college_id())::text
-  and private.safe_uuid(split_part(name, '/', 2)) is not null
+  and split_part(name, '/', 1) = (select campusclass_private.current_college_id())::text
+  and campusclass_private.safe_uuid(split_part(name, '/', 2)) is not null
   and (
-    private.is_admin(private.current_college_id())
-    or private.is_faculty_in_class(private.current_college_id(), private.safe_uuid(split_part(name, '/', 2)))
+    campusclass_private.is_admin(campusclass_private.current_college_id())
+    or campusclass_private.is_faculty_in_class(campusclass_private.current_college_id(), campusclass_private.safe_uuid(split_part(name, '/', 2)))
   )
 );
 
@@ -76,8 +76,8 @@ create policy "class syllabi members read" on storage.objects
 for select to authenticated
 using (
   bucket_id = 'class-syllabi'
-  and split_part(name, '/', 1) = (select private.current_college_id())::text
-  and private.is_class_member(private.safe_uuid(split_part(name, '/', 2)))
+  and split_part(name, '/', 1) = (select campusclass_private.current_college_id())::text
+  and campusclass_private.is_class_member(campusclass_private.safe_uuid(split_part(name, '/', 2)))
 );
 
 drop policy if exists "class syllabi faculty update" on storage.objects;
@@ -85,18 +85,18 @@ create policy "class syllabi faculty update" on storage.objects
 for update to authenticated
 using (
   bucket_id = 'class-syllabi'
-  and split_part(name, '/', 1) = (select private.current_college_id())::text
+  and split_part(name, '/', 1) = (select campusclass_private.current_college_id())::text
   and (
-    private.is_admin(private.current_college_id())
-    or private.is_faculty_in_class(private.current_college_id(), private.safe_uuid(split_part(name, '/', 2)))
+    campusclass_private.is_admin(campusclass_private.current_college_id())
+    or campusclass_private.is_faculty_in_class(campusclass_private.current_college_id(), campusclass_private.safe_uuid(split_part(name, '/', 2)))
   )
 )
 with check (
   bucket_id = 'class-syllabi'
-  and split_part(name, '/', 1) = (select private.current_college_id())::text
+  and split_part(name, '/', 1) = (select campusclass_private.current_college_id())::text
   and (
-    private.is_admin(private.current_college_id())
-    or private.is_faculty_in_class(private.current_college_id(), private.safe_uuid(split_part(name, '/', 2)))
+    campusclass_private.is_admin(campusclass_private.current_college_id())
+    or campusclass_private.is_faculty_in_class(campusclass_private.current_college_id(), campusclass_private.safe_uuid(split_part(name, '/', 2)))
   )
 );
 
@@ -105,9 +105,9 @@ create policy "class syllabi faculty delete" on storage.objects
 for delete to authenticated
 using (
   bucket_id = 'class-syllabi'
-  and split_part(name, '/', 1) = (select private.current_college_id())::text
+  and split_part(name, '/', 1) = (select campusclass_private.current_college_id())::text
   and (
-    private.is_admin(private.current_college_id())
-    or private.is_faculty_in_class(private.current_college_id(), private.safe_uuid(split_part(name, '/', 2)))
+    campusclass_private.is_admin(campusclass_private.current_college_id())
+    or campusclass_private.is_faculty_in_class(campusclass_private.current_college_id(), campusclass_private.safe_uuid(split_part(name, '/', 2)))
   )
 );

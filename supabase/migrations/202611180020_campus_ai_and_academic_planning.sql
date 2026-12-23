@@ -14,7 +14,7 @@ create table if not exists public.college_ai_settings (
     (api_key_ciphertext is null and api_key_iv is null and api_key_tag is null)
     or (api_key_ciphertext is not null and api_key_iv is not null and api_key_tag is not null)
   ),
-  foreign key (college_id, updated_by) references public.profiles(college_id, id) on delete restrict
+  foreign key (college_id, updated_by) references public.campusclass_profiles(college_id, id) on delete restrict
 );
 
 alter table public.college_ai_settings enable row level security;
@@ -34,7 +34,7 @@ create table if not exists public.class_syllabi (
   created_at timestamptz not null default now(),
   unique (college_id, id),
   foreign key (college_id, class_id) references public.classes(college_id, id) on delete cascade,
-  foreign key (college_id, created_by) references public.profiles(college_id, id) on delete restrict
+  foreign key (college_id, created_by) references public.campusclass_profiles(college_id, id) on delete restrict
 );
 
 create index if not exists class_syllabi_class_created_idx
@@ -44,19 +44,19 @@ grant select, insert, update, delete on public.class_syllabi to authenticated;
 
 create policy "class members read syllabi" on public.class_syllabi for select to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and (private.is_admin(college_id) or private.is_class_member(class_id))
+  college_id = (select campusclass_private.current_college_id())
+  and (campusclass_private.is_admin(college_id) or campusclass_private.is_class_member(class_id))
 );
 create policy "assigned faculty manage syllabi" on public.class_syllabi for all to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and (private.is_admin(college_id) or private.is_faculty_in_class(college_id, class_id))
+  college_id = (select campusclass_private.current_college_id())
+  and (campusclass_private.is_admin(college_id) or campusclass_private.is_faculty_in_class(college_id, class_id))
 )
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_admin(college_id)
-    or (created_by = (select auth.uid()) and private.is_faculty_in_class(college_id, class_id))
+    campusclass_private.is_admin(college_id)
+    or (created_by = (select auth.uid()) and campusclass_private.is_faculty_in_class(college_id, class_id))
   )
 );
 
@@ -76,7 +76,7 @@ create table if not exists public.class_schedule_entries (
   unique (class_id, weekday, start_time),
   check (end_time > start_time),
   foreign key (college_id, class_id) references public.classes(college_id, id) on delete cascade,
-  foreign key (college_id, created_by) references public.profiles(college_id, id) on delete restrict
+  foreign key (college_id, created_by) references public.campusclass_profiles(college_id, id) on delete restrict
 );
 
 create index if not exists class_schedule_weekday_idx
@@ -86,19 +86,19 @@ grant select, insert, update, delete on public.class_schedule_entries to authent
 
 create policy "class members read schedule" on public.class_schedule_entries for select to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and (private.is_admin(college_id) or private.is_class_member(class_id))
+  college_id = (select campusclass_private.current_college_id())
+  and (campusclass_private.is_admin(college_id) or campusclass_private.is_class_member(class_id))
 );
 create policy "assigned faculty manage schedule" on public.class_schedule_entries for all to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and (private.is_admin(college_id) or private.is_faculty_in_class(college_id, class_id))
+  college_id = (select campusclass_private.current_college_id())
+  and (campusclass_private.is_admin(college_id) or campusclass_private.is_faculty_in_class(college_id, class_id))
 )
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_admin(college_id)
-    or (created_by = (select auth.uid()) and private.is_faculty_in_class(college_id, class_id))
+    campusclass_private.is_admin(college_id)
+    or (created_by = (select auth.uid()) and campusclass_private.is_faculty_in_class(college_id, class_id))
   )
 );
 

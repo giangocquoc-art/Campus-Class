@@ -27,7 +27,7 @@ begin
     raise exception 'Invalid college AI settings' using errcode='22023';
   end if;
   if not exists (
-    select 1 from public.profiles p
+    select 1 from public.campusclass_profiles p
     where p.id=p_admin_id and p.college_id=p_college_id
       and p.role='admin' and p.status='active'
   ) then
@@ -60,7 +60,7 @@ declare
   v_key text;
 begin
   if p_college_id is null or p_user_id is null or not exists (
-    select 1 from public.profiles p
+    select 1 from public.campusclass_profiles p
     where p.id=p_user_id and p.college_id=p_college_id and p.status='active'
   ) then return null; end if;
   select v.decrypted_secret into v_key

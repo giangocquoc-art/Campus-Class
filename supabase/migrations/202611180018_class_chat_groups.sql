@@ -72,7 +72,7 @@ create table if not exists public.class_message_reactions (
   foreign key (college_id, class_id, message_id)
     references public.class_messages(college_id, class_id, id) on delete cascade,
   foreign key (college_id, user_id)
-    references public.profiles(college_id, id) on delete cascade
+    references public.campusclass_profiles(college_id, id) on delete cascade
 );
 
 create table if not exists public.class_chat_read_state (
@@ -84,7 +84,7 @@ create table if not exists public.class_chat_read_state (
   foreign key (college_id, class_id)
     references public.classes(college_id, id) on delete cascade,
   foreign key (college_id, user_id)
-    references public.profiles(college_id, id) on delete cascade
+    references public.campusclass_profiles(college_id, id) on delete cascade
 );
 
 create index if not exists class_messages_parent_idx
@@ -98,7 +98,7 @@ drop policy if exists "class members read chat" on public.class_messages;
 create policy "class members read chat" on public.class_messages
 for select to authenticated
 using (
-  private.is_class_member(class_id)
+  campusclass_private.is_class_member(class_id)
   and exists (
     select 1 from public.classes classroom
     where classroom.id = class_messages.class_id
@@ -113,9 +113,9 @@ drop policy if exists "class members send chat" on public.class_messages;
 create policy "class members send chat" on public.class_messages
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and sender_id = (select auth.uid())
-  and private.is_class_member(class_id)
+  and campusclass_private.is_class_member(class_id)
   and exists (
     select 1 from public.classes classroom
     where classroom.id = class_messages.class_id
@@ -133,8 +133,8 @@ drop policy if exists "class members read message reactions" on public.class_mes
 create policy "class members read message reactions" on public.class_message_reactions
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and private.is_class_member(class_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.is_class_member(class_id)
   and exists (
     select 1 from public.classes classroom
     where classroom.id = class_message_reactions.class_id
@@ -147,9 +147,9 @@ drop policy if exists "members react to visible messages" on public.class_messag
 create policy "members react to visible messages" on public.class_message_reactions
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and user_id = (select auth.uid())
-  and private.is_class_member(class_id)
+  and campusclass_private.is_class_member(class_id)
   and exists (
     select 1 from public.classes classroom
     where classroom.id = class_message_reactions.class_id
@@ -169,8 +169,8 @@ drop policy if exists "members remove own message reactions" on public.class_mes
 create policy "members remove own message reactions" on public.class_message_reactions
 for delete to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and private.is_class_member(class_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.is_class_member(class_id)
   and exists (
     select 1 from public.classes classroom
     where classroom.id = class_message_reactions.class_id
@@ -179,8 +179,8 @@ using (
   )
   and (
     user_id = (select auth.uid())
-    or private.is_admin(college_id)
-    or private.is_faculty_in_class(college_id, class_id)
+    or campusclass_private.is_admin(college_id)
+    or campusclass_private.is_faculty_in_class(college_id, class_id)
   )
 );
 
@@ -188,9 +188,9 @@ drop policy if exists "users read own chat read state" on public.class_chat_read
 create policy "users read own chat read state" on public.class_chat_read_state
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and user_id = (select auth.uid())
-  and private.is_class_member(class_id)
+  and campusclass_private.is_class_member(class_id)
   and exists (
     select 1 from public.classes classroom
     where classroom.id = class_chat_read_state.class_id
@@ -204,7 +204,7 @@ drop policy if exists "senders and class managers update chat" on public.class_m
 create policy "senders and class managers update chat" on public.class_messages
 for update to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1 from public.classes classroom
     where classroom.id = class_messages.class_id
@@ -212,13 +212,13 @@ using (
       and classroom.is_active
   )
   and (
-    (sender_id = (select auth.uid()) and private.is_class_member(class_id))
-    or private.is_admin(college_id)
-    or private.is_faculty_in_class(college_id, class_id)
+    (sender_id = (select auth.uid()) and campusclass_private.is_class_member(class_id))
+    or campusclass_private.is_admin(college_id)
+    or campusclass_private.is_faculty_in_class(college_id, class_id)
   )
 )
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1 from public.classes classroom
     where classroom.id = class_messages.class_id
@@ -226,15 +226,15 @@ with check (
       and classroom.is_active
   )
   and (
-    (sender_id = (select auth.uid()) and private.is_class_member(class_id))
-    or private.is_admin(college_id)
-    or private.is_faculty_in_class(college_id, class_id)
+    (sender_id = (select auth.uid()) and campusclass_private.is_class_member(class_id))
+    or campusclass_private.is_admin(college_id)
+    or campusclass_private.is_faculty_in_class(college_id, class_id)
   )
 );
 revoke insert, delete on public.class_messages from public, anon, authenticated;
 revoke update (deleted_at, attachment_path, attachment_ready) on public.class_messages from public, anon, authenticated;
 
-create or replace function private.verify_class_chat_attachment_ready()
+create or replace function campusclass_private.verify_class_chat_attachment_ready()
 returns trigger
 language plpgsql
 security definer
@@ -253,11 +253,11 @@ begin
 end
 $$;
 
-revoke all on function private.verify_class_chat_attachment_ready() from public, anon, authenticated;
+revoke all on function campusclass_private.verify_class_chat_attachment_ready() from public, anon, authenticated;
 drop trigger if exists class_chat_attachment_ready_guard on public.class_messages;
 create trigger class_chat_attachment_ready_guard
 before update of attachment_ready on public.class_messages
-for each row execute function private.verify_class_chat_attachment_ready();
+for each row execute function campusclass_private.verify_class_chat_attachment_ready();
 
 create or replace function public.toggle_class_message_reaction(_message_id uuid, _reaction text)
 returns boolean
@@ -267,7 +267,7 @@ set search_path = ''
 as $$
 declare
   v_user_id uuid := (select auth.uid());
-  v_college_id uuid := private.current_college_id();
+  v_college_id uuid := campusclass_private.current_college_id();
   v_class_id uuid;
 begin
   if v_user_id is null or v_college_id is null then
@@ -286,7 +286,7 @@ begin
   where message.id = _message_id
     and message.college_id = v_college_id
     and message.deleted_at is null
-    and private.is_class_member(message.class_id);
+    and campusclass_private.is_class_member(message.class_id);
   if not found then
     raise exception using errcode = '42501', message = 'This message is unavailable.';
   end if;
@@ -328,13 +328,13 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_college_id uuid := private.current_college_id();
+  v_college_id uuid := campusclass_private.current_college_id();
   v_class_id uuid;
   v_is_pinned boolean;
 begin
   if v_college_id is null
      or not (
-       private.is_admin(v_college_id)
+       campusclass_private.is_admin(v_college_id)
        or exists (
          select 1 from public.class_messages message
          join public.classes classroom
@@ -343,7 +343,7 @@ begin
           and classroom.is_active
          where message.id = _message_id
            and message.college_id = v_college_id
-           and private.is_faculty_in_class(v_college_id, message.class_id)
+           and campusclass_private.is_faculty_in_class(v_college_id, message.class_id)
        )
      ) then
     raise exception using errcode = '42501', message = 'Only class staff can pin messages.';
@@ -379,10 +379,10 @@ set search_path = ''
 as $$
 declare
   v_user_id uuid := (select auth.uid());
-  v_college_id uuid := private.current_college_id();
+  v_college_id uuid := campusclass_private.current_college_id();
 begin
   if v_user_id is null or v_college_id is null
-     or not private.is_class_member(_class_id)
+     or not campusclass_private.is_class_member(_class_id)
      or not exists (
        select 1 from public.classes classroom
        where classroom.id = _class_id
@@ -438,13 +438,13 @@ as $$
     order by message.created_at desc
     limit 1
   ) latest on true
-  where classroom.college_id = private.current_college_id()
+  where classroom.college_id = campusclass_private.current_college_id()
     and classroom.is_active
-    and private.is_class_member(classroom.id)
+    and campusclass_private.is_class_member(classroom.id)
   order by latest.created_at desc nulls last
 $$;
 
-create or replace function private.notify_class_chat_recipients()
+create or replace function campusclass_private.notify_class_chat_recipients()
 returns trigger
 language plpgsql
 security definer
@@ -462,7 +462,7 @@ begin
     return new;
   end if;
 
-  insert into public.notifications (
+  insert into public.campusclass_notifications (
     college_id, user_id, type, title, body, href, reference_key
   )
   select new.college_id,
@@ -475,7 +475,7 @@ begin
   from (
     select enrollment.student_id as user_id
     from public.class_enrollments enrollment
-    join public.profiles student
+    join public.campusclass_profiles student
       on student.id = enrollment.student_id
      and student.college_id = enrollment.college_id
     where enrollment.college_id = new.college_id
@@ -486,7 +486,7 @@ begin
     union
     select assignment.faculty_id as user_id
     from public.class_faculty assignment
-    join public.profiles faculty
+    join public.campusclass_profiles faculty
       on faculty.id = assignment.faculty_id
      and faculty.college_id = assignment.college_id
     where assignment.college_id = new.college_id
@@ -495,7 +495,7 @@ begin
       and faculty.role = 'faculty'
     union
     select profile.id
-    from public.profiles profile
+    from public.campusclass_profiles profile
     where profile.college_id = new.college_id
       and profile.role = 'admin'
       and profile.status = 'active'
@@ -510,7 +510,7 @@ revoke all on function public.toggle_class_message_reaction(uuid, text) from pub
 revoke all on function public.toggle_class_message_pin(uuid) from public, anon;
 revoke all on function public.mark_class_chat_read(uuid) from public, anon;
 revoke all on function public.get_my_class_chat_summaries() from public, anon;
-revoke all on function private.notify_class_chat_recipients() from public, anon, authenticated;
+revoke all on function campusclass_private.notify_class_chat_recipients() from public, anon, authenticated;
 grant execute on function public.toggle_class_message_reaction(uuid, text) to authenticated;
 grant execute on function public.toggle_class_message_pin(uuid) to authenticated;
 grant execute on function public.mark_class_chat_read(uuid) to authenticated;
@@ -519,7 +519,7 @@ grant execute on function public.get_my_class_chat_summaries() to authenticated;
 drop trigger if exists class_chat_notify_recipients on public.class_messages;
 create trigger class_chat_notify_recipients
 after insert or update of attachment_ready on public.class_messages
-for each row execute function private.notify_class_chat_recipients();
+for each row execute function campusclass_private.notify_class_chat_recipients();
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -550,9 +550,9 @@ using (
     select 1
     from public.class_messages message
     where message.attachment_path = name
-      and message.college_id = private.safe_uuid((storage.foldername(name))[1])
-      and message.class_id = private.safe_uuid((storage.foldername(name))[2])
-      and message.id = private.safe_uuid((storage.foldername(name))[3])
+      and message.college_id = campusclass_private.safe_uuid((storage.foldername(name))[1])
+      and message.class_id = campusclass_private.safe_uuid((storage.foldername(name))[2])
+      and message.id = campusclass_private.safe_uuid((storage.foldername(name))[3])
       and message.deleted_at is null
       and message.attachment_ready
       and exists (
@@ -561,7 +561,7 @@ using (
           and classroom.college_id = message.college_id
           and classroom.is_active
       )
-      and private.is_class_member(message.class_id)
+      and campusclass_private.is_class_member(message.class_id)
   )
 );
 

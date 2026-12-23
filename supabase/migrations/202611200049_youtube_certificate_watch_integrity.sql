@@ -2,7 +2,7 @@
 -- Forward-only after 048, run in the Campus Class Supabase project, not Tablely/Sellora.
 -- Existing certificates are not silently revoked; inspect historic awards separately.
 begin;
-create or replace function private.issue_completed_course_certificate(
+create or replace function campusclass_private.issue_completed_course_certificate(
  p_college uuid,p_student uuid,p_course uuid
 ) returns boolean language plpgsql security definer set search_path=''
 as $body$
@@ -14,7 +14,7 @@ begin
    pg_catalog.hashtextextended('course-cert:'||p_student::text||':'||p_course::text,0));
  select id,title,subject_id into v_course from public.courses
   where id=p_course and college_id=p_college and status='active';
- select id,full_name into v_student from public.profiles
+ select id,full_name into v_student from public.campusclass_profiles
   where id=p_student and college_id=p_college and role='student' and status='active';
  if v_course.id is null or v_student.id is null then return false; end if;
  if not exists(select 1 from public.classes c

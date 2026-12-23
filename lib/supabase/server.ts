@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { withCampusClassTableAliases } from "@/lib/supabase/table-aliases";
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -7,7 +8,7 @@ export async function createClient() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error("Supabase environment variables are not configured.");
 
-  return createServerClient(url, key, {
+  const client = createServerClient(url, key, {
     cookies: {
       getAll() { return cookieStore.getAll(); },
       setAll(cookiesToSet) {
@@ -19,4 +20,5 @@ export async function createClient() {
       },
     },
   });
+  return withCampusClassTableAliases(client);
 }

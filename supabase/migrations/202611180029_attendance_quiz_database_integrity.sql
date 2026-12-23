@@ -6,7 +6,7 @@ begin;
 
 -- Make a session's start/end times reflect database clock time, preserving the
 -- requested duration rather than trusting a potentially skewed application host.
-create or replace function private.set_attendance_session_clock()
+create or replace function campusclass_private.set_attendance_session_clock()
 returns trigger language plpgsql security invoker set search_path = ''
 as $$
 declare
@@ -26,11 +26,11 @@ $$;
 drop trigger if exists campusclass_attendance_session_clock on public.attendance_sessions;
 create trigger campusclass_attendance_session_clock
 before insert on public.attendance_sessions
-for each row execute function private.set_attendance_session_clock();
+for each row execute function campusclass_private.set_attendance_session_clock();
 
 -- Lock the session row while checking expiry/closure: concurrent closure must
 -- not slip between the check and recording of attendance.
-create or replace function private.guard_attendance_record()
+create or replace function campusclass_private.guard_attendance_record()
 returns trigger language plpgsql security invoker set search_path = ''
 as $$
 declare
@@ -81,7 +81,7 @@ $$;
 drop trigger if exists campusclass_attendance_record_guard on public.attendance_records;
 create trigger campusclass_attendance_record_guard
 before insert or update on public.attendance_records
-for each row execute function private.guard_attendance_record();
+for each row execute function campusclass_private.guard_attendance_record();
 
 -- Immutable event history for manual corrections. The log is not readable by
 -- students, and previous rows are never deleted or reset by this migration.
@@ -98,7 +98,7 @@ create table if not exists public.attendance_correction_audit (
   changed_at timestamptz not null default now(),
   foreign key (college_id, record_id) references public.attendance_records(college_id,id) on delete cascade,
   foreign key (college_id, class_id) references public.classes(college_id,id) on delete cascade,
-  foreign key (college_id,changed_by) references public.profiles(college_id,id) on delete restrict
+  foreign key (college_id,changed_by) references public.campusclass_profiles(college_id,id) on delete restrict
 );
 create index if not exists attendance_correction_audit_class_idx
   on public.attendance_correction_audit(college_id,class_id,changed_at desc);
@@ -112,11 +112,11 @@ drop policy if exists "staff can review attendance corrections" on public.attend
 create policy "staff can review attendance corrections"
   on public.attendance_correction_audit for select to authenticated
   using (
-    college_id = (select private.current_college_id())
-    and (private.is_admin(college_id) or private.is_faculty_in_class(college_id,class_id))
+    college_id = (select campusclass_private.current_college_id())
+    and (campusclass_private.is_admin(college_id) or campusclass_private.is_faculty_in_class(college_id,class_id))
   );
 
-create or replace function private.log_attendance_correction()
+create or replace function campusclass_private.log_attendance_correction()
 returns trigger language plpgsql security invoker set search_path = ''
 as $$
 begin
@@ -140,11 +140,11 @@ $$;
 drop trigger if exists campusclass_attendance_correction_audit on public.attendance_records;
 create trigger campusclass_attendance_correction_audit
 after insert or update of status,recorded_by on public.attendance_records
-for each row execute function private.log_attendance_correction();
+for each row execute function campusclass_private.log_attendance_correction();
 
 -- A quiz attempt starts on the DB clock; a client cannot extend it by sending
 -- a fabricated started_at or expires_at. Draft saves stop at actual expiry.
-create or replace function private.guard_quiz_attempt_session()
+create or replace function campusclass_private.guard_quiz_attempt_session()
 returns trigger language plpgsql security invoker set search_path = ''
 as $$
 declare
@@ -211,12 +211,12 @@ $$;
 drop trigger if exists campusclass_quiz_attempt_session_guard on public.quiz_attempt_sessions;
 create trigger campusclass_quiz_attempt_session_guard
 before insert or update on public.quiz_attempt_sessions
-for each row execute function private.guard_quiz_attempt_session();
+for each row execute function campusclass_private.guard_quiz_attempt_session();
 
 -- Close a long-lived transaction time loophole in the pre-existing guarded RPC:
 -- clock_timestamp() reflects the true current database time at submission.
 
-create or replace function private.submit_quiz_attempt_guarded(_quiz_id uuid, _answers jsonb)
+create or replace function campusclass_private.submit_quiz_attempt_guarded(_quiz_id uuid, _answers jsonb)
 returns uuid
 language plpgsql
 security definer
@@ -229,7 +229,7 @@ declare
   v_session public.quiz_attempt_sessions%rowtype;
   v_result uuid;
 begin
-  if v_uid is null or private.current_role() is distinct from 'student' then
+  if v_uid is null or campusclass_private.current_role() is distinct from 'student' then
     raise exception using errcode='42501', message='Active student login required.';
   end if;
   -- Match the legacy submit function's advisory lock: two tabs cannot
@@ -238,7 +238,7 @@ begin
     pg_catalog.hashtextextended(_quiz_id::text || ':' || v_uid::text, 0)
   );
   select * into v_quiz from public.quizzes
-  where id=_quiz_id and college_id=private.current_college_id()
+  where id=_quiz_id and college_id=campusclass_private.current_college_id()
   and status='published';
   if not found then
     raise exception using errcode='42501', message='Quiz not available.';

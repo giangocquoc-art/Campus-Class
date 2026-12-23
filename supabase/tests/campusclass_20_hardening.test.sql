@@ -10,7 +10,7 @@ select ok(exists (select 1 from pg_trigger where tgname='campusclass_attendance_
 select ok(exists (select 1 from pg_trigger where tgname='campusclass_attendance_record_guard' and tgenabled<>'D'), 'attendance check-in guard is active');
 select ok(exists (select 1 from pg_trigger where tgname='campusclass_attendance_correction_audit' and tgenabled<>'D'), 'correction logging is active');
 select ok(exists (select 1 from pg_trigger where tgname='campusclass_quiz_attempt_session_guard' and tgenabled<>'D'), 'quiz timer protection is active');
-select ok((select prosrc ilike '%clock_timestamp()%' from pg_proc where oid='private.submit_quiz_attempt_guarded(uuid,jsonb)'::regprocedure), 'submission guard checks database wall clock');
+select ok((select prosrc ilike '%clock_timestamp()%' from pg_proc where oid='campusclass_private.submit_quiz_attempt_guarded(uuid,jsonb)'::regprocedure), 'submission guard checks database wall clock');
 select ok(to_regclass('public.ai_request_usage') is not null, 'hourly AI usage table exists');
 select ok((select relrowsecurity from pg_class where oid='public.ai_request_usage'::regclass), 'AI usage RLS enabled');
 select ok(not has_function_privilege('authenticated','public.consume_ai_request_quota(uuid,uuid)','EXECUTE'), 'AI usage RPC is private to server');

@@ -6,9 +6,9 @@ drop policy if exists "members read class assignments" on public.assignments;
 create policy "members read class assignments" on public.assignments
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.can_access_assignment(id)
-    or private.can_manage_class(class_id)
+    campusclass_private.can_access_assignment(id)
+    or campusclass_private.can_manage_class(class_id)
   )
 );

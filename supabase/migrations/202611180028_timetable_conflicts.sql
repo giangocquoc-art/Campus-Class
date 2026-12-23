@@ -3,7 +3,7 @@
 -- The trigger guards NEW inserts/updates, including concurrent requests.
 
 begin;
-create or replace function private.reject_timetable_conflicts()
+create or replace function campusclass_private.reject_timetable_conflicts()
 returns trigger language plpgsql security invoker
 set search_path = ''
 as $$
@@ -53,6 +53,6 @@ drop trigger if exists campusclass_timetable_conflict_guard on public.class_sche
 create trigger campusclass_timetable_conflict_guard
 before insert or update of college_id,class_id,weekday,start_time,end_time,location
 on public.class_schedule_entries
-for each row execute function private.reject_timetable_conflicts();
+for each row execute function campusclass_private.reject_timetable_conflicts();
 
 commit;

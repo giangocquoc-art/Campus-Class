@@ -18,7 +18,7 @@ create table if not exists public.attendance_sessions (
  unique (college_id,id),
  check (expires_at > starts_at and expires_at <= starts_at + interval '30 minutes'),
  foreign key (college_id,class_id) references public.classes(college_id,id) on delete cascade,
- foreign key (college_id,created_by) references public.profiles(college_id,id) on delete restrict
+ foreign key (college_id,created_by) references public.campusclass_profiles(college_id,id) on delete restrict
 );
 create index if not exists attendance_sessions_class_idx on public.attendance_sessions(college_id,class_id,starts_at desc);
 
@@ -36,8 +36,8 @@ create table if not exists public.attendance_records (
  unique (college_id,id),
  foreign key (college_id,session_id) references public.attendance_sessions(college_id,id) on delete cascade,
  foreign key (college_id,class_id) references public.classes(college_id,id) on delete cascade,
- foreign key (college_id,student_id) references public.profiles(college_id,id) on delete cascade,
- foreign key (college_id,recorded_by) references public.profiles(college_id,id) on delete restrict
+ foreign key (college_id,student_id) references public.campusclass_profiles(college_id,id) on delete cascade,
+ foreign key (college_id,recorded_by) references public.campusclass_profiles(college_id,id) on delete restrict
 );
 create index if not exists attendance_records_student_idx on public.attendance_records(college_id,student_id,class_id);
 create index if not exists attendance_records_class_idx on public.attendance_records(college_id,class_id,session_id);
@@ -55,8 +55,8 @@ create table if not exists public.student_interventions (
  updated_at timestamptz not null default now(),
  unique (college_id,id),
  foreign key (college_id,class_id) references public.classes(college_id,id) on delete cascade,
- foreign key (college_id,student_id) references public.profiles(college_id,id) on delete cascade,
- foreign key (college_id,created_by) references public.profiles(college_id,id) on delete restrict
+ foreign key (college_id,student_id) references public.campusclass_profiles(college_id,id) on delete cascade,
+ foreign key (college_id,created_by) references public.campusclass_profiles(college_id,id) on delete restrict
 );
 create index if not exists student_interventions_class_idx on public.student_interventions(college_id,class_id,created_at desc);
 create index if not exists student_interventions_student_idx on public.student_interventions(college_id,student_id,created_at desc);
@@ -73,7 +73,7 @@ create table if not exists public.course_outcomes (
  unique (college_id,id),
  unique (college_id,subject_id,code),
  foreign key (college_id,subject_id) references public.subjects(college_id,id) on delete cascade,
- foreign key (college_id,created_by) references public.profiles(college_id,id) on delete restrict
+ foreign key (college_id,created_by) references public.campusclass_profiles(college_id,id) on delete restrict
 );
 
 create table if not exists public.outcome_assessments (
@@ -109,34 +109,34 @@ grant select on public.student_interventions to authenticated;
 drop policy if exists "college members see own attendance sessions" on public.attendance_sessions;
 create policy "college members see own attendance sessions" on public.attendance_sessions
 for select to authenticated using (
- college_id=(select private.current_college_id()) and
- (private.is_admin(college_id) or private.is_class_member(class_id))
+ college_id=(select campusclass_private.current_college_id()) and
+ (campusclass_private.is_admin(college_id) or campusclass_private.is_class_member(class_id))
 );
 
 drop policy if exists "attendance visible to student or staff" on public.attendance_records;
 create policy "attendance visible to student or staff" on public.attendance_records
 for select to authenticated using (
- college_id=(select private.current_college_id()) and
- (student_id=(select auth.uid()) or private.is_admin(college_id) or private.is_faculty_in_class(college_id,class_id))
+ college_id=(select campusclass_private.current_college_id()) and
+ (student_id=(select auth.uid()) or campusclass_private.is_admin(college_id) or campusclass_private.is_faculty_in_class(college_id,class_id))
 );
 
 drop policy if exists "interventions staff only" on public.student_interventions;
 create policy "interventions staff only" on public.student_interventions
 for select to authenticated using (
- college_id=(select private.current_college_id()) and
- (private.is_admin(college_id) or private.is_faculty_in_class(college_id,class_id))
+ college_id=(select campusclass_private.current_college_id()) and
+ (campusclass_private.is_admin(college_id) or campusclass_private.is_faculty_in_class(college_id,class_id))
 );
 
 drop policy if exists "college outcomes visible to members" on public.course_outcomes;
 create policy "college outcomes visible to members" on public.course_outcomes
 for select to authenticated using (
- college_id=(select private.current_college_id())
+ college_id=(select campusclass_private.current_college_id())
 );
 
 drop policy if exists "college outcome mappings visible to members" on public.outcome_assessments;
 create policy "college outcome mappings visible to members" on public.outcome_assessments
 for select to authenticated using (
- college_id=(select private.current_college_id())
+ college_id=(select campusclass_private.current_college_id())
 );
 
 commit;

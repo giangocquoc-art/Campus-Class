@@ -52,7 +52,7 @@ begin
     or jsonb_array_length(p_chunks) not between 1 and 96 then
     raise exception 'Invalid document index payload' using errcode='22023';
   end if;
-  select p.role into v_actor_role from public.profiles p
+  select p.role into v_actor_role from public.campusclass_profiles p
    where p.id=p_actor_id and p.college_id=p_college_id and p.status='active';
   if v_actor_role not in ('admin','faculty') then
     raise exception 'Staff permission required' using errcode='42501';
@@ -115,7 +115,7 @@ as $$
   join public.class_syllabi s on s.id=c.syllabus_id and s.college_id=c.college_id
   join public.class_enrollments e on e.college_id=c.college_id
     and e.class_id=c.class_id and e.student_id=p_student_id and e.status='active'
-  join public.profiles p on p.id=p_student_id and p.college_id=c.college_id
+  join public.campusclass_profiles p on p.id=p_student_id and p.college_id=c.college_id
     and p.role='student' and p.status='active'
   where c.college_id=p_college_id
     and p_limit between 1 and 8

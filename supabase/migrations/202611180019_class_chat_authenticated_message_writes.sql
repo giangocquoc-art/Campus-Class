@@ -14,7 +14,7 @@ set search_path = ''
 as $$
 declare
   v_user_id uuid := (select auth.uid());
-  v_college_id uuid := private.current_college_id();
+  v_college_id uuid := campusclass_private.current_college_id();
   v_message public.class_messages%rowtype;
   v_full_name text;
 begin
@@ -26,7 +26,7 @@ begin
      or pg_catalog.char_length(pg_catalog.btrim(_body)) not between 1 and 5000 then
     raise exception using errcode = '22023', message = 'Enter a message between 1 and 5000 characters.';
   end if;
-  if not private.is_class_member(_class_id)
+  if not campusclass_private.is_class_member(_class_id)
      or not exists (
        select 1
        from public.classes classroom
@@ -52,7 +52,7 @@ begin
   returning * into v_message;
 
   select profile.full_name into v_full_name
-  from public.profiles profile
+  from public.campusclass_profiles profile
   where profile.id = v_user_id
     and profile.college_id = v_college_id;
 

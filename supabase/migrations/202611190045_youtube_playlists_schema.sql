@@ -29,7 +29,7 @@ create table if not exists public.youtube_import_jobs (
  completed_at timestamptz,
  unique(college_id,id),
  unique(college_id,created_by,idempotency_key),
- foreign key(college_id,created_by) references public.profiles(college_id,id) on delete cascade,
+ foreign key(college_id,created_by) references public.campusclass_profiles(college_id,id) on delete cascade,
  foreign key(college_id,subject_id) references public.subjects(college_id,id) on delete restrict,
  foreign key(college_id,target_course_id) references public.courses(college_id,id) on delete set null(target_course_id)
 );
@@ -65,7 +65,7 @@ create table if not exists public.youtube_playlist_sources (
  unique(college_id,id),
  unique(college_id,course_id,playlist_id),
  foreign key(college_id,course_id) references public.courses(college_id,id) on delete cascade,
- foreign key(college_id,created_by) references public.profiles(college_id,id) on delete restrict
+ foreign key(college_id,created_by) references public.campusclass_profiles(college_id,id) on delete restrict
 );
 create table if not exists public.youtube_lesson_sources (
  college_id uuid not null,
@@ -97,7 +97,7 @@ create table if not exists public.youtube_watch_progress (
  completed_at timestamptz,
  last_activity_at timestamptz not null default now(),
  primary key(student_id,lesson_id),
- foreign key(college_id,student_id) references public.profiles(college_id,id) on delete cascade,
+ foreign key(college_id,student_id) references public.campusclass_profiles(college_id,id) on delete cascade,
  foreign key(college_id,lesson_id) references public.course_lessons(college_id,id) on delete cascade,
  foreign key(college_id,course_id) references public.courses(college_id,id) on delete cascade
 );
@@ -113,7 +113,7 @@ create table if not exists public.youtube_watch_sessions (
  expires_at timestamptz not null default now() + interval '3 hours',
  created_at timestamptz not null default now(),
  unique(college_id,id),
- foreign key(college_id,student_id) references public.profiles(college_id,id) on delete cascade,
+ foreign key(college_id,student_id) references public.campusclass_profiles(college_id,id) on delete cascade,
  foreign key(college_id,lesson_id) references public.course_lessons(college_id,id) on delete cascade
 );
 create table if not exists public.youtube_course_requirements (
@@ -135,8 +135,8 @@ create table if not exists public.youtube_course_approvals (
  approved_at timestamptz not null default now(),
  primary key(course_id,student_id),
  foreign key(college_id,course_id) references public.courses(college_id,id) on delete cascade,
- foreign key(college_id,student_id) references public.profiles(college_id,id) on delete cascade,
- foreign key(college_id,approved_by) references public.profiles(college_id,id) on delete restrict
+ foreign key(college_id,student_id) references public.campusclass_profiles(college_id,id) on delete cascade,
+ foreign key(college_id,approved_by) references public.campusclass_profiles(college_id,id) on delete restrict
 );
 create index if not exists youtube_jobs_pending_idx on public.youtube_import_jobs(status,lock_expires_at,created_at);
 create index if not exists youtube_jobs_college_idx on public.youtube_import_jobs(college_id,created_by,created_at desc);
@@ -165,7 +165,7 @@ grant select on public.youtube_watch_progress,public.youtube_import_jobs,
 drop policy if exists "playlist job owner reads" on public.youtube_import_jobs;
 create policy "playlist job owner reads" on public.youtube_import_jobs
  for select to authenticated using(
- college_id=(select private.current_college_id()) and created_by=(select auth.uid()));
+ college_id=(select campusclass_private.current_college_id()) and created_by=(select auth.uid()));
 drop policy if exists "playlist item owner reads" on public.youtube_import_items;
 create policy "playlist item owner reads" on public.youtube_import_items
  for select to authenticated using(
@@ -174,17 +174,17 @@ create policy "playlist item owner reads" on public.youtube_import_items
 drop policy if exists "student watch reads" on public.youtube_watch_progress;
 create policy "student watch reads" on public.youtube_watch_progress
  for select to authenticated using(
- college_id=(select private.current_college_id()) and student_id=(select auth.uid()));
+ college_id=(select campusclass_private.current_college_id()) and student_id=(select auth.uid()));
 drop policy if exists "course source college reads" on public.youtube_lesson_sources;
 create policy "course source college reads" on public.youtube_lesson_sources
  for select to authenticated using(
- college_id=(select private.current_college_id()) and exists(
+ college_id=(select campusclass_private.current_college_id()) and exists(
  select 1 from public.courses c where c.id=course_id and c.college_id=college_id));
 drop policy if exists "playlist sources college reads" on public.youtube_playlist_sources;
 create policy "playlist sources college reads" on public.youtube_playlist_sources
- for select to authenticated using(college_id=(select private.current_college_id()));
+ for select to authenticated using(college_id=(select campusclass_private.current_college_id()));
 drop policy if exists "course requirements college reads" on public.youtube_course_requirements;
 create policy "course requirements college reads" on public.youtube_course_requirements
- for select to authenticated using(college_id=(select private.current_college_id()));
+ for select to authenticated using(college_id=(select campusclass_private.current_college_id()));
 -- Explicitly no public write policies, no watch session SELECT policies.
 commit;

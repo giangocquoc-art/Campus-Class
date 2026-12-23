@@ -108,7 +108,7 @@ grant execute on function public.record_youtube_watch(uuid,uuid,uuid,numeric,int
 -- Replaces SQL 040 function with optional academic completion gates.
 -- A certificate already issued remains intact when faculty add new lectures
 -- or edit requirements later; no silent revocation.
-create or replace function private.issue_completed_course_certificate(
+create or replace function campusclass_private.issue_completed_course_certificate(
  p_college uuid,p_student uuid,p_course uuid
 ) returns boolean language plpgsql security definer set search_path=''
 as $body$
@@ -120,7 +120,7 @@ begin
    pg_catalog.hashtextextended('course-cert:'||p_student::text||':'||p_course::text,0));
  select id,title,subject_id into v_course from public.courses
   where id=p_course and college_id=p_college and status='active';
- select id,full_name into v_student from public.profiles
+ select id,full_name into v_student from public.campusclass_profiles
   where id=p_student and college_id=p_college and role='student' and status='active';
  if v_course.id is null or v_student.id is null then return false; end if;
  if not exists(select 1 from public.classes c
@@ -191,7 +191,7 @@ create or replace function public.recheck_youtube_certificate(
 ) returns boolean language plpgsql security invoker set search_path=''
 as $body$
 begin
- return private.issue_completed_course_certificate(p_college,p_student,p_course);
+ return campusclass_private.issue_completed_course_certificate(p_college,p_student,p_course);
 end
 $body$;
 revoke all on function public.recheck_youtube_certificate(uuid,uuid,uuid)
@@ -199,7 +199,7 @@ revoke all on function public.recheck_youtube_certificate(uuid,uuid,uuid)
 grant execute on function public.recheck_youtube_certificate(uuid,uuid,uuid) to service_role;
 
 -- Recheck after later quiz/assignment grade release or faculty approval.
-create or replace function private.youtube_quiz_release_recheck()
+create or replace function campusclass_private.youtube_quiz_release_recheck()
 returns trigger language plpgsql security definer set search_path=''
 as $body$
 declare v_course record;
@@ -207,16 +207,16 @@ begin
  if new.released_at is not null and new.score is not null then
    for v_course in select r.course_id from public.youtube_course_requirements r
      where r.college_id=new.college_id and r.required_quiz_id=new.quiz_id loop
-     perform private.issue_completed_course_certificate(new.college_id,new.student_id,v_course.course_id);
+     perform campusclass_private.issue_completed_course_certificate(new.college_id,new.student_id,v_course.course_id);
    end loop;
  end if;
  return new;
 end $body$;
 drop trigger if exists youtube_quiz_release_recheck on public.quiz_attempts;
 create trigger youtube_quiz_release_recheck after insert or update of released_at,score
-on public.quiz_attempts for each row execute function private.youtube_quiz_release_recheck();
+on public.quiz_attempts for each row execute function campusclass_private.youtube_quiz_release_recheck();
 
-create or replace function private.youtube_assignment_release_recheck()
+create or replace function campusclass_private.youtube_assignment_release_recheck()
 returns trigger language plpgsql security definer set search_path=''
 as $body$
 declare v_student uuid; v_assignment uuid; v_course record;
@@ -226,23 +226,23 @@ begin
     from public.assignment_submissions where id=new.submission_id and college_id=new.college_id;
    for v_course in select r.course_id from public.youtube_course_requirements r
      where r.college_id=new.college_id and r.required_assignment_id=v_assignment loop
-     perform private.issue_completed_course_certificate(new.college_id,v_student,v_course.course_id);
+     perform campusclass_private.issue_completed_course_certificate(new.college_id,v_student,v_course.course_id);
    end loop;
  end if;
  return new;
 end $body$;
 drop trigger if exists youtube_assignment_release_recheck on public.assignment_evaluations;
 create trigger youtube_assignment_release_recheck after insert or update of released_at,marks
-on public.assignment_evaluations for each row execute function private.youtube_assignment_release_recheck();
+on public.assignment_evaluations for each row execute function campusclass_private.youtube_assignment_release_recheck();
 
-create or replace function private.youtube_approval_recheck()
+create or replace function campusclass_private.youtube_approval_recheck()
 returns trigger language plpgsql security definer set search_path=''
 as $body$
 begin
- perform private.issue_completed_course_certificate(new.college_id,new.student_id,new.course_id);
+ perform campusclass_private.issue_completed_course_certificate(new.college_id,new.student_id,new.course_id);
  return new;
 end $body$;
 drop trigger if exists youtube_approval_recheck on public.youtube_course_approvals;
 create trigger youtube_approval_recheck after insert on public.youtube_course_approvals
-for each row execute function private.youtube_approval_recheck();
+for each row execute function campusclass_private.youtube_approval_recheck();
 commit;

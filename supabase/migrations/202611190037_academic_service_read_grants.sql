@@ -13,7 +13,7 @@ declare
 begin
   if to_regclass('public.classes') is null
      or to_regclass('public.subjects') is null
-     or to_regclass('public.profiles') is null then
+     or to_regclass('public.campusclass_profiles') is null then
     raise exception 'Campus Class core tables are not installed in this database.';
   end if;
   -- PostgreSQL requires ordinary table privileges even for roles that bypass
@@ -23,7 +23,7 @@ begin
   -- Grant only SELECT, only to the trusted server role. Later optional tables
   -- are skipped when not installed; apply any missing migrations 026-035 too.
   foreach table_name in array array[
-    'classes','subjects','profiles','class_faculty','class_enrollments',
+    'classes','subjects','campusclass_profiles','class_faculty','class_enrollments',
     'assignments','assignment_submissions','assignment_evaluations',
     'quizzes','quiz_attempts',
     'attendance_sessions','attendance_records','student_interventions',

@@ -16,7 +16,7 @@ create table if not exists public.class_schedule_entries (
   unique (class_id, weekday, start_time),
   check (end_time > start_time),
   foreign key (college_id, class_id) references public.classes(college_id, id) on delete cascade,
-  foreign key (college_id, created_by) references public.profiles(college_id, id) on delete restrict
+  foreign key (college_id, created_by) references public.campusclass_profiles(college_id, id) on delete restrict
 );
 
 create index if not exists class_schedule_weekday_idx
@@ -29,21 +29,21 @@ drop policy if exists "class members read schedule" on public.class_schedule_ent
 create policy "class members read schedule" on public.class_schedule_entries
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and (private.is_admin(college_id) or private.is_class_member(class_id))
+  college_id = (select campusclass_private.current_college_id())
+  and (campusclass_private.is_admin(college_id) or campusclass_private.is_class_member(class_id))
 );
 
 drop policy if exists "assigned faculty manage schedule" on public.class_schedule_entries;
 create policy "assigned faculty manage schedule" on public.class_schedule_entries
 for all to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and (private.is_admin(college_id) or private.is_faculty_in_class(college_id, class_id))
+  college_id = (select campusclass_private.current_college_id())
+  and (campusclass_private.is_admin(college_id) or campusclass_private.is_faculty_in_class(college_id, class_id))
 )
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_admin(college_id)
-    or (created_by = (select auth.uid()) and private.is_faculty_in_class(college_id, class_id))
+    campusclass_private.is_admin(college_id)
+    or (created_by = (select auth.uid()) and campusclass_private.is_faculty_in_class(college_id, class_id))
   )
 );

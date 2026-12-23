@@ -15,7 +15,7 @@ grant usage on schema public to service_role;
 grant select, insert on public.lesson_progress to service_role;
 grant select, insert on public.academic_certificates to service_role;
 grant select on public.courses, public.course_modules, public.course_lessons,
-  public.classes, public.class_enrollments, public.profiles, public.colleges to service_role;
+  public.classes, public.class_enrollments, public.campusclass_profiles, public.colleges to service_role;
 
 -- Live certificates are unique per student and course. Do not destroy legacy duplicates.
 do $$
@@ -33,7 +33,7 @@ begin
  end if;
 end $$;
 
-create or replace function private.issue_completed_course_certificate(
+create or replace function campusclass_private.issue_completed_course_certificate(
  p_college uuid,p_student uuid,p_course uuid
 ) returns boolean language plpgsql security definer set search_path=''
 as $body$
@@ -51,7 +51,7 @@ begin
  );
  select id,title,subject_id into v_course from public.courses
   where id=p_course and college_id=p_college and status='active';
- select id,full_name into v_student from public.profiles
+ select id,full_name into v_student from public.campusclass_profiles
   where id=p_student and college_id=p_college and role='student' and status='active';
  if v_course.id is null or v_student.id is null then return false; end if;
  if not exists (
@@ -94,7 +94,7 @@ end
 $body$;
 
 -- Trigger runs under restricted private function, not from browser credentials.
-create or replace function private.after_lesson_progress_certificate()
+create or replace function campusclass_private.after_lesson_progress_certificate()
 returns trigger language plpgsql security definer set search_path=''
 as $body$
 declare v_course uuid;
@@ -105,7 +105,7 @@ begin
  where l.id=new.lesson_id and l.college_id=new.college_id
    and l.is_published=true;
  if v_course is not null then
-   perform private.issue_completed_course_certificate(new.college_id,new.student_id,v_course);
+   perform campusclass_private.issue_completed_course_certificate(new.college_id,new.student_id,v_course);
  end if;
  return new;
 end
@@ -113,16 +113,16 @@ $body$;
 drop trigger if exists lesson_progress_certificate_issue on public.lesson_progress;
 create trigger lesson_progress_certificate_issue
 after insert on public.lesson_progress for each row
-execute function private.after_lesson_progress_certificate();
+execute function campusclass_private.after_lesson_progress_certificate();
 
 -- Grant select to staff for legitimate college subject course tracking.
 drop policy if exists "assigned faculty view student lesson progress" on public.lesson_progress;
 create policy "assigned faculty view student lesson progress" on public.lesson_progress
 for select to authenticated
 using (
- college_id=(select private.current_college_id())
+ college_id=(select campusclass_private.current_college_id())
  and (
-   private.is_admin(college_id)
+   campusclass_private.is_admin(college_id)
    or exists (
      select 1 from public.course_lessons lesson
        join public.course_modules module on module.id=lesson.module_id and module.college_id=lesson.college_id
@@ -148,7 +148,7 @@ begin
    join public.course_lessons l on l.id=p.lesson_id and l.college_id=p.college_id and l.is_published
    join public.course_modules m on m.id=l.module_id and m.college_id=l.college_id
  loop
-   perform private.issue_completed_course_certificate(
+   perform campusclass_private.issue_completed_course_certificate(
      row_item.college_id,row_item.student_id,row_item.course_id);
  end loop;
 end $$;

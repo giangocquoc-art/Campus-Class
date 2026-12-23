@@ -9,7 +9,7 @@ create table if not exists public.bulk_account_batches (
  last_claimed_at timestamptz,
  unique (college_id,idempotency_key),
  unique (college_id,id),
- foreign key (college_id,created_by) references public.profiles(college_id,id)
+ foreign key (college_id,created_by) references public.campusclass_profiles(college_id,id)
 );
 create table if not exists public.bulk_account_rows (
  id uuid primary key default gen_random_uuid(),
@@ -39,9 +39,9 @@ create index if not exists bulk_account_rows_work_idx on public.bulk_account_row
 alter table public.bulk_account_batches enable row level security;
 alter table public.bulk_account_rows enable row level security;
 drop policy if exists bulk_batches_admin_read on public.bulk_account_batches;
-create policy bulk_batches_admin_read on public.bulk_account_batches for select to authenticated using (private.is_admin(college_id));
+create policy bulk_batches_admin_read on public.bulk_account_batches for select to authenticated using (campusclass_private.is_admin(college_id));
 drop policy if exists bulk_rows_admin_read on public.bulk_account_rows;
-create policy bulk_rows_admin_read on public.bulk_account_rows for select to authenticated using (private.is_admin(college_id));
+create policy bulk_rows_admin_read on public.bulk_account_rows for select to authenticated using (campusclass_private.is_admin(college_id));
 grant select on public.bulk_account_batches, public.bulk_account_rows to authenticated;
 grant select,insert,update,delete on public.bulk_account_batches, public.bulk_account_rows to service_role;
 -- The service-role-only worker atomically leases work across concurrent invocations.

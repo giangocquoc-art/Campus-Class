@@ -13,7 +13,7 @@ end $$;
 
 -- The base material reader policy alone does not distinguish a current
 -- published file from a previous version. This function does.
-create or replace function private.can_read_study_material_version(
+create or replace function campusclass_private.can_read_study_material_version(
  p_college uuid,p_material uuid,p_version uuid
 ) returns boolean language sql stable security definer set search_path=''
 as $body$
@@ -21,33 +21,33 @@ as $body$
    select 1 from public.study_material_versions v
    join public.study_materials m on m.id=v.material_id and m.college_id=v.college_id
    where v.id=p_version and v.material_id=p_material and v.college_id=p_college
-    and p_college=(select private.current_college_id())
+    and p_college=(select campusclass_private.current_college_id())
     and (
       -- Students: ONLY the currently published version for an active class.
       (m.status='published' and m.current_version=v.version
-       and private.can_access_class(m.class_id))
+       and campusclass_private.can_access_class(m.class_id))
       -- Admin/faculty: permit historical versions for authorized classes.
-      or private.is_admin(p_college)
-      or private.is_faculty_in_class(p_college,m.class_id)
+      or campusclass_private.is_admin(p_college)
+      or campusclass_private.is_faculty_in_class(p_college,m.class_id)
     )
  );
 $body$;
 
-revoke all on function private.can_read_study_material_version(uuid,uuid,uuid)
+revoke all on function campusclass_private.can_read_study_material_version(uuid,uuid,uuid)
  from public,anon;
-grant execute on function private.can_read_study_material_version(uuid,uuid,uuid)
+grant execute on function campusclass_private.can_read_study_material_version(uuid,uuid,uuid)
  to authenticated,service_role;
 
 drop policy if exists "library version visibility" on public.study_material_versions;
 create policy "library version visibility" on public.study_material_versions
  for select to authenticated using (
-   private.can_read_study_material_version(college_id,material_id,id)
+   campusclass_private.can_read_study_material_version(college_id,material_id,id)
  );
 
 drop policy if exists "library chunk visibility" on public.study_material_chunks;
 create policy "library chunk visibility" on public.study_material_chunks
  for select to authenticated using (
-   private.can_read_study_material_version(college_id,material_id,version_id)
+   campusclass_private.can_read_study_material_version(college_id,material_id,version_id)
  );
 commit;
 
