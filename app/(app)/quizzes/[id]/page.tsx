@@ -102,7 +102,7 @@ export default async function QuizDetailPage({ params }: { params: Promise<{ id:
     ? await db.rpc("get_my_quiz_attempts", { _quiz_id: id })
     : await db
         .from("quiz_attempts")
-        .select("id,attempt_number,status,score,submitted_at,released_at,answers,question_scores,evaluation_feedback,profiles!quiz_attempts_college_id_student_id_fkey(full_name,email)")
+        .select("id,attempt_number,status,score,submitted_at,released_at,answers,question_scores,evaluation_feedback,profiles:campusclass_profiles!quiz_attempts_college_id_student_id_fkey(full_name,email)")
         .eq("quiz_id", id)
         .order("submitted_at", { ascending: false });
   if (attemptsResult.error) {
