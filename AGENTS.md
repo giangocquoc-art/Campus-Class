@@ -123,7 +123,7 @@ Critical data boundaries
 - quiz_questions.answer_key is sensitive. Do not select it in student-facing code or expose it via a PostgREST grant. High-stakes assessments require a private answer-key store and server-side grading before activation.
 - Certificate verification must expose only minimal verification fields through a deliberate lookup endpoint. Do not grant anonymous table-wide certificate listing.
 - Class stream posts, comments and chat must be checked against class membership and class roles. Private comments must remain private to their intended audience.
-- Notes and to-do items are owner-campusclass_private. Never let a faculty or administrator read them merely because they are in the same college.
+- Notes and to-do items are owner-private. Never let a faculty or administrator read them merely because they are in the same college.
 6. Supabase Storage
 - Keep assignment references, student submissions, and profile images in private buckets.
 - Preserve and validate the documented path format and the RLS checks in storage.objects policies. The original core migration uses paths incorporating college, class, assignment, and (for student submissions) student IDs.
@@ -194,7 +194,7 @@ npm run lint
 npm run build
 Local development:
 cp .env.example .env.local
-# Fill in the Supabase URL and publishable key; keep server-only secrets campusclass_private.
+# Fill in the Supabase URL and publishable key; keep server-only secrets private.
 npm run dev
 Database checks (requires Supabase CLI and a running local Supabase stack):
 supabase start
