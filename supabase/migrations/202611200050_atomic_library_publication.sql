@@ -21,7 +21,7 @@ begin
   or jsonb_array_length(p_items) not between 2 and 10 then
   raise exception 'Invalid library publication batch' using errcode='22023';
  end if;
- select role into v_role from public.profiles
+ select role into v_role from public.campusclass_profiles
   where id=p_actor and college_id=p_college and status='active';
  if v_role is null or v_role not in ('admin','faculty') then
   raise exception 'Library staff authorization required' using errcode='42501';

@@ -36,7 +36,7 @@ begin
 
   select profile.college_id, profile.role
     into v_college_id, v_role
-  from public.profiles profile
+  from public.campusclass_profiles profile
   where profile.id = v_user_id
     and profile.status = 'active';
 
@@ -55,7 +55,7 @@ begin
   end if;
 
   if v_role = 'faculty'
-     and not private.is_faculty_in_class(v_college_id, _class_id) then
+     and not campusclass_private.is_faculty_in_class(v_college_id, _class_id) then
     raise exception using errcode = '42501', message = 'You are not assigned to this classroom.';
   end if;
 

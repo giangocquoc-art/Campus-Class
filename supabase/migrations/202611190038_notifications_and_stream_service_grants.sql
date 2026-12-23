@@ -4,7 +4,7 @@
 begin;
 do $campusclass$
 begin
-  if to_regclass('public.notifications') is null
+  if to_regclass('public.campusclass_notifications') is null
     or to_regclass('public.announcements') is null
     or to_regclass('public.class_stream_posts') is null
     or to_regclass('public.stream_targets') is null
@@ -17,7 +17,7 @@ $campusclass$;
 grant usage on schema public to service_role;
 -- PostgREST UPSERT ... ON CONFLICT DO NOTHING ... RETURNING id requires
 -- SELECT in addition to INSERT. Migration 005 granted INSERT alone.
-grant select, insert on table public.notifications to service_role;
+grant select, insert on table public.campusclass_notifications to service_role;
 -- Class announcement notification endpoint reads the announcement first.
 grant select on table public.announcements to service_role;
 -- Server-only /api/stream/posts must create, publish, and roll back posts.
@@ -30,7 +30,7 @@ commit;
 -- Read-only verification; expect true for all rows after applying this patch:
 -- select v.table_name, v.privilege, has_table_privilege('service_role',
 --   format('public.%I',v.table_name), v.privilege) as permitted
--- from (values ('notifications','SELECT'),('notifications','INSERT'),
+-- from (values ('campusclass_notifications','SELECT'),('campusclass_notifications','INSERT'),
 --   ('announcements','SELECT'),('class_stream_posts','INSERT'),
 --   ('class_stream_posts','UPDATE'),('class_stream_posts','DELETE'),
 --   ('stream_targets','INSERT'),('stream_attachments','INSERT')) v(table_name, privilege);

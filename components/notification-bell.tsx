@@ -17,7 +17,7 @@ export function NotificationBell({userId}:{userId:string}){
    void load();
    const db=createClient();
    const channel=db.channel("notifications-bell-"+userId)
-     .on("postgres_changes",{event:"*",schema:"public",table:"notifications",
+     .on("postgres_changes",{event:"*",schema:"public",table:"campusclass_notifications",
         filter:"user_id=eq."+userId},()=>{void load();}).subscribe();
    const interval=window.setInterval(()=>{void load();},20_000);
    return()=>{window.clearInterval(interval);void db.removeChannel(channel);};

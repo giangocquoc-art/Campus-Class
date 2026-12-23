@@ -18,7 +18,7 @@ create table if not exists public.question_bank_items (
   updated_at timestamptz not null default now(),
   unique(college_id,id),
   foreign key (college_id,subject_id) references public.subjects(college_id,id) on delete cascade,
-  foreign key (college_id,created_by) references public.profiles(college_id,id) on delete restrict
+  foreign key (college_id,created_by) references public.campusclass_profiles(college_id,id) on delete restrict
 );
 create index if not exists question_bank_subject_idx on public.question_bank_items(college_id,subject_id,updated_at desc);
 alter table public.question_bank_items enable row level security;

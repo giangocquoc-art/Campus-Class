@@ -18,7 +18,7 @@ create table if not exists public.quiz_attempt_sessions (
  check (jsonb_typeof(draft_answers) = 'object'),
  check (octet_length(draft_answers::text) <= 65536),
  foreign key (college_id,quiz_id) references public.quizzes(college_id,id) on delete cascade,
- foreign key (college_id,student_id) references public.profiles(college_id,id) on delete cascade
+ foreign key (college_id,student_id) references public.campusclass_profiles(college_id,id) on delete cascade
 );
 create index if not exists quiz_attempt_sessions_student_idx on public.quiz_attempt_sessions(college_id,student_id,quiz_id);
 alter table public.quiz_attempt_sessions enable row level security;
@@ -28,7 +28,7 @@ grant select,insert,update,delete on public.quiz_attempt_sessions to service_rol
 -- The original grader continues to perform the detailed question validation,
 -- enrollment check, score calculation and max-attempt enforcement. This guard
 -- verifies that a timed attempt was started BEFORE invoking that grader.
-create or replace function private.submit_quiz_attempt_guarded(_quiz_id uuid, _answers jsonb)
+create or replace function campusclass_private.submit_quiz_attempt_guarded(_quiz_id uuid, _answers jsonb)
 returns uuid
 language plpgsql
 security definer
@@ -41,7 +41,7 @@ declare
   v_session public.quiz_attempt_sessions%rowtype;
   v_result uuid;
 begin
-  if v_uid is null or private.current_role() is distinct from 'student' then
+  if v_uid is null or campusclass_private.current_role() is distinct from 'student' then
     raise exception using errcode='42501', message='Active student login required.';
   end if;
   -- Match the legacy submit function's advisory lock: two tabs cannot
@@ -50,7 +50,7 @@ begin
     pg_catalog.hashtextextended(_quiz_id::text || ':' || v_uid::text, 0)
   );
   select * into v_quiz from public.quizzes
-  where id=_quiz_id and college_id=private.current_college_id()
+  where id=_quiz_id and college_id=campusclass_private.current_college_id()
   and status='published';
   if not found then
     raise exception using errcode='42501', message='Quiz not available.';
@@ -80,10 +80,10 @@ returns uuid
 language sql
 security invoker
 set search_path = ''
-as $$ select private.submit_quiz_attempt_guarded(_quiz_id, _answers); $$;
+as $$ select campusclass_private.submit_quiz_attempt_guarded(_quiz_id, _answers); $$;
 
-revoke all on function private.submit_quiz_attempt_guarded(uuid,jsonb) from public,anon;
-grant execute on function private.submit_quiz_attempt_guarded(uuid,jsonb) to authenticated;
+revoke all on function campusclass_private.submit_quiz_attempt_guarded(uuid,jsonb) from public,anon;
+grant execute on function campusclass_private.submit_quiz_attempt_guarded(uuid,jsonb) to authenticated;
 revoke all on function public.submit_quiz_attempt_v2(uuid,jsonb) from public,anon;
 grant execute on function public.submit_quiz_attempt_v2(uuid,jsonb) to authenticated;
 

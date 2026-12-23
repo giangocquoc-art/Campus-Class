@@ -17,7 +17,7 @@ create table if not exists public.student_success_rules(
     check(min_released_quizzes between 1 and 100),
   updated_by uuid not null,
   updated_at timestamptz not null default now(),
-  foreign key (college_id,updated_by) references public.profiles(college_id,id) on delete restrict
+  foreign key (college_id,updated_by) references public.campusclass_profiles(college_id,id) on delete restrict
 );
 alter table public.student_success_rules enable row level security;
 revoke all on public.student_success_rules from public,anon,authenticated;

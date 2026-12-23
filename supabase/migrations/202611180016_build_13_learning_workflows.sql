@@ -3,19 +3,19 @@ drop policy if exists "active course catalog and managed courses visible" on pub
 create policy "active courses visible to subject members and managers" on public.courses
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_admin(college_id)
-    or private.can_manage_course(college_id, subject_id)
+    campusclass_private.is_admin(college_id)
+    or campusclass_private.can_manage_course(college_id, subject_id)
     or (
       status = 'active'
-      and private.current_role() = 'student'
+      and campusclass_private.current_role() = 'student'
       and exists (
         select 1
         from public.classes class
         where class.college_id = courses.college_id
           and class.subject_id = courses.subject_id
-          and private.is_enrolled_in_class(class.id)
+          and campusclass_private.is_enrolled_in_class(class.id)
       )
     )
   )
@@ -53,10 +53,10 @@ using (
       on post.college_id = attachment.college_id
      and post.id = attachment.post_id
     where attachment.storage_path = name
-      and post.college_id = private.safe_uuid((storage.foldername(name))[1])
-      and post.class_id = private.safe_uuid((storage.foldername(name))[2])
-      and post.id = private.safe_uuid((storage.foldername(name))[3])
-      and private.can_view_stream_post(post.id)
+      and post.college_id = campusclass_private.safe_uuid((storage.foldername(name))[1])
+      and post.class_id = campusclass_private.safe_uuid((storage.foldername(name))[2])
+      and post.id = campusclass_private.safe_uuid((storage.foldername(name))[3])
+      and campusclass_private.can_view_stream_post(post.id)
   )
 );
 
@@ -68,12 +68,12 @@ with check (
   and exists (
     select 1
     from public.class_stream_posts post
-    where post.college_id = private.safe_uuid((storage.foldername(name))[1])
-      and post.class_id = private.safe_uuid((storage.foldername(name))[2])
-      and post.id = private.safe_uuid((storage.foldername(name))[3])
+    where post.college_id = campusclass_private.safe_uuid((storage.foldername(name))[1])
+      and post.class_id = campusclass_private.safe_uuid((storage.foldername(name))[2])
+      and post.id = campusclass_private.safe_uuid((storage.foldername(name))[3])
       and (
-        private.is_admin(post.college_id)
-        or private.is_faculty_in_class(post.college_id, post.class_id)
+        campusclass_private.is_admin(post.college_id)
+        or campusclass_private.is_faculty_in_class(post.college_id, post.class_id)
       )
   )
 );
@@ -86,12 +86,12 @@ using (
   and exists (
     select 1
     from public.class_stream_posts post
-    where post.college_id = private.safe_uuid((storage.foldername(name))[1])
-      and post.class_id = private.safe_uuid((storage.foldername(name))[2])
-      and post.id = private.safe_uuid((storage.foldername(name))[3])
+    where post.college_id = campusclass_private.safe_uuid((storage.foldername(name))[1])
+      and post.class_id = campusclass_private.safe_uuid((storage.foldername(name))[2])
+      and post.id = campusclass_private.safe_uuid((storage.foldername(name))[3])
       and (
-        private.is_admin(post.college_id)
-        or private.is_faculty_in_class(post.college_id, post.class_id)
+        campusclass_private.is_admin(post.college_id)
+        or campusclass_private.is_faculty_in_class(post.college_id, post.class_id)
       )
   )
 )
@@ -100,12 +100,12 @@ with check (
   and exists (
     select 1
     from public.class_stream_posts post
-    where post.college_id = private.safe_uuid((storage.foldername(name))[1])
-      and post.class_id = private.safe_uuid((storage.foldername(name))[2])
-      and post.id = private.safe_uuid((storage.foldername(name))[3])
+    where post.college_id = campusclass_private.safe_uuid((storage.foldername(name))[1])
+      and post.class_id = campusclass_private.safe_uuid((storage.foldername(name))[2])
+      and post.id = campusclass_private.safe_uuid((storage.foldername(name))[3])
       and (
-        private.is_admin(post.college_id)
-        or private.is_faculty_in_class(post.college_id, post.class_id)
+        campusclass_private.is_admin(post.college_id)
+        or campusclass_private.is_faculty_in_class(post.college_id, post.class_id)
       )
   )
 );
@@ -118,12 +118,12 @@ using (
   and exists (
     select 1
     from public.class_stream_posts post
-    where post.college_id = private.safe_uuid((storage.foldername(name))[1])
-      and post.class_id = private.safe_uuid((storage.foldername(name))[2])
-      and post.id = private.safe_uuid((storage.foldername(name))[3])
+    where post.college_id = campusclass_private.safe_uuid((storage.foldername(name))[1])
+      and post.class_id = campusclass_private.safe_uuid((storage.foldername(name))[2])
+      and post.id = campusclass_private.safe_uuid((storage.foldername(name))[3])
       and (
-        private.is_admin(post.college_id)
-        or private.is_faculty_in_class(post.college_id, post.class_id)
+        campusclass_private.is_admin(post.college_id)
+        or campusclass_private.is_faculty_in_class(post.college_id, post.class_id)
       )
   )
 );
@@ -154,10 +154,10 @@ as $$
     on quiz.id = attempt.quiz_id
    and quiz.college_id = attempt.college_id
   where attempt.quiz_id = _quiz_id
-    and attempt.college_id = private.current_college_id()
+    and attempt.college_id = campusclass_private.current_college_id()
     and attempt.student_id = (select auth.uid())
-    and private.current_role() = 'student'
-    and private.is_enrolled_in_class(quiz.class_id)
+    and campusclass_private.current_role() = 'student'
+    and campusclass_private.is_enrolled_in_class(quiz.class_id)
   order by attempt.attempt_number desc
 $$;
 
@@ -180,7 +180,7 @@ begin
     alter table public.quiz_attempts
       add constraint quiz_attempts_college_graded_by_fkey
       foreign key (college_id, graded_by)
-      references public.profiles(college_id, id)
+      references public.campusclass_profiles(college_id, id)
       on delete restrict;
   end if;
 end
@@ -207,8 +207,8 @@ declare
 begin
   if v_user_id is null
     or (
-      private.current_role() is distinct from 'faculty'
-      and private.current_role() is distinct from 'admin'
+      campusclass_private.current_role() is distinct from 'faculty'
+      and campusclass_private.current_role() is distinct from 'admin'
     )
   then
     raise exception using errcode = '42501', message = 'Only active faculty or administrators may grade attempts.';
@@ -225,7 +225,7 @@ begin
   select attempt.* into v_attempt
   from public.quiz_attempts attempt
   where attempt.id = _attempt_id
-    and attempt.college_id = private.current_college_id();
+    and attempt.college_id = campusclass_private.current_college_id();
   if not found then
     raise exception using errcode = 'P0002', message = 'The attempt is unavailable.';
   end if;
@@ -236,8 +236,8 @@ begin
     and quiz.college_id = v_attempt.college_id;
   if not found
     or not (
-      private.is_admin(v_quiz.college_id)
-      or private.is_faculty_in_class(v_quiz.college_id, v_quiz.class_id)
+      campusclass_private.is_admin(v_quiz.college_id)
+      or campusclass_private.is_faculty_in_class(v_quiz.college_id, v_quiz.class_id)
     )
   then
     raise exception using errcode = '42501', message = 'You cannot grade this class assessment.';
@@ -325,7 +325,7 @@ $$;
 revoke all on function public.grade_quiz_attempt(uuid, jsonb, text, boolean) from public, anon;
 grant execute on function public.grade_quiz_attempt(uuid, jsonb, text, boolean) to authenticated;
 
-create or replace function private.notify_quiz_publication()
+create or replace function campusclass_private.notify_quiz_publication()
 returns trigger
 language plpgsql
 security definer
@@ -336,13 +336,13 @@ begin
     tg_op = 'INSERT'
     or (tg_op = 'UPDATE' and old.status is distinct from new.status)
   ) then
-    insert into public.notifications (college_id, user_id, type, title, body, href, reference_key)
+    insert into public.campusclass_notifications (college_id, user_id, type, title, body, href, reference_key)
     select new.college_id, enrollment.student_id, 'quiz_published',
       'New assessment: ' || new.title, left(coalesce(new.description, ''), 240),
       '/quizzes/' || new.id::text,
       'quiz-published:' || new.id::text || ':' || enrollment.student_id::text
     from public.class_enrollments enrollment
-    join public.profiles student
+    join public.campusclass_profiles student
       on student.id = enrollment.student_id
      and student.college_id = enrollment.college_id
      and student.status = 'active'
@@ -359,9 +359,9 @@ $$;
 drop trigger if exists quiz_publication_notification on public.quizzes;
 create trigger quiz_publication_notification
 after insert or update of status on public.quizzes
-for each row execute function private.notify_quiz_publication();
+for each row execute function campusclass_private.notify_quiz_publication();
 
-create or replace function private.notify_quiz_result_release()
+create or replace function campusclass_private.notify_quiz_result_release()
 returns trigger
 language plpgsql
 security definer
@@ -372,13 +372,13 @@ begin
     tg_op = 'INSERT'
     or (tg_op = 'UPDATE' and old.released_at is null)
   ) then
-    insert into public.notifications (college_id, user_id, type, title, body, href, reference_key)
+    insert into public.campusclass_notifications (college_id, user_id, type, title, body, href, reference_key)
     select new.college_id, new.student_id, 'quiz_result',
       'Assessment result released', quiz.title,
       '/quizzes/' || quiz.id::text,
       'quiz-result:' || new.id::text
     from public.quizzes quiz
-    join public.profiles student
+    join public.campusclass_profiles student
       on student.id = new.student_id
      and student.college_id = new.college_id
      and student.role = 'student'
@@ -394,7 +394,7 @@ $$;
 drop trigger if exists quiz_result_release_notification on public.quiz_attempts;
 create trigger quiz_result_release_notification
 after insert or update of released_at on public.quiz_attempts
-for each row execute function private.notify_quiz_result_release();
+for each row execute function campusclass_private.notify_quiz_result_release();
 
-revoke all on function private.notify_quiz_publication() from public, anon, authenticated;
-revoke all on function private.notify_quiz_result_release() from public, anon, authenticated;
+revoke all on function campusclass_private.notify_quiz_publication() from public, anon, authenticated;
+revoke all on function campusclass_private.notify_quiz_result_release() from public, anon, authenticated;

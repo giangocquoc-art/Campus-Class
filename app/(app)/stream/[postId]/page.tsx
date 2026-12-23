@@ -42,7 +42,7 @@ export default async function StreamDetail({ params }: { params: Promise<{ postI
   const topic = Array.isArray(post.class_topics) ? post.class_topics[0] : post.class_topics;
 
   const { data: comments, error: commentsError } = await db.from("stream_comments")
-    .select("id,body,author_id,is_private,created_at,profiles!stream_comments_college_id_author_id_fkey(full_name)")
+    .select("id,body,author_id,is_private,created_at,profiles:campusclass_profiles!stream_comments_college_id_author_id_fkey(full_name)")
     .eq("post_id", postId)
     .order("created_at");
   if (commentsError) {

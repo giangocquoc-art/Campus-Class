@@ -1,25 +1,25 @@
 -- Restrict college course management to faculty assigned to that course's subject.
-revoke all on function private.can_manage_class(uuid) from public, anon;
-grant execute on function private.can_manage_class(uuid) to authenticated;
+revoke all on function campusclass_private.can_manage_class(uuid) from public, anon;
+grant execute on function campusclass_private.can_manage_class(uuid) to authenticated;
 
-create or replace function private.can_manage_course(_college_id uuid, _subject_id uuid)
+create or replace function campusclass_private.can_manage_course(_college_id uuid, _subject_id uuid)
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select private.is_admin(_college_id) or exists (
+  select campusclass_private.is_admin(_college_id) or exists (
     select 1
     from public.classes c
     join public.class_faculty cf
       on cf.class_id = c.id
      and cf.college_id = c.college_id
-    join public.profiles faculty
+    join public.campusclass_profiles faculty
       on faculty.id = cf.faculty_id
      and faculty.college_id = cf.college_id
     where c.college_id = _college_id
-      and c.college_id = private.current_college_id()
+      and c.college_id = campusclass_private.current_college_id()
       and c.subject_id = _subject_id
       and cf.faculty_id = (select auth.uid())
       and faculty.role = 'faculty'
@@ -27,10 +27,10 @@ as $$
   )
 $$;
 
-revoke all on function private.can_manage_course(uuid, uuid) from public, anon;
-grant execute on function private.can_manage_course(uuid, uuid) to authenticated;
+revoke all on function campusclass_private.can_manage_course(uuid, uuid) from public, anon;
+grant execute on function campusclass_private.can_manage_course(uuid, uuid) to authenticated;
 
-create or replace function private.can_view_stream_post(_post_id uuid)
+create or replace function campusclass_private.can_view_stream_post(_post_id uuid)
 returns boolean
 language sql
 stable
@@ -41,11 +41,11 @@ as $$
     select 1
     from public.class_stream_posts p
     where p.id = _post_id
-      and p.college_id = private.current_college_id()
-      and private.is_class_member(p.class_id)
+      and p.college_id = campusclass_private.current_college_id()
+      and campusclass_private.is_class_member(p.class_id)
       and (
-        private.is_faculty_in_class(p.college_id, p.class_id)
-        or private.is_admin(p.college_id)
+        campusclass_private.is_faculty_in_class(p.college_id, p.class_id)
+        or campusclass_private.is_admin(p.college_id)
         or (
           p.published_at is not null
           and p.published_at <= now()
@@ -66,8 +66,8 @@ as $$
   )
 $$;
 
-revoke all on function private.can_view_stream_post(uuid) from public, anon;
-grant execute on function private.can_view_stream_post(uuid) to authenticated;
+revoke all on function campusclass_private.can_view_stream_post(uuid) from public, anon;
+grant execute on function campusclass_private.can_view_stream_post(uuid) to authenticated;
 
 -- Prevent cross-post comment threading in legacy data and enforce it going forward.
 update public.stream_comments child
@@ -111,36 +111,36 @@ drop policy if exists "class topic managers delete topics" on public.class_topic
 create policy "class topic managers insert topics" on public.class_topics
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and created_by = (select auth.uid())
   and (
-    private.is_faculty_in_class(college_id, class_id)
-    or private.is_admin(college_id)
+    campusclass_private.is_faculty_in_class(college_id, class_id)
+    or campusclass_private.is_admin(college_id)
   )
 );
 create policy "class topic managers update topics" on public.class_topics
 for update to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_faculty_in_class(college_id, class_id)
-    or private.is_admin(college_id)
+    campusclass_private.is_faculty_in_class(college_id, class_id)
+    or campusclass_private.is_admin(college_id)
   )
 )
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_faculty_in_class(college_id, class_id)
-    or private.is_admin(college_id)
+    campusclass_private.is_faculty_in_class(college_id, class_id)
+    or campusclass_private.is_admin(college_id)
   )
 );
 create policy "class topic managers delete topics" on public.class_topics
 for delete to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_faculty_in_class(college_id, class_id)
-    or private.is_admin(college_id)
+    campusclass_private.is_faculty_in_class(college_id, class_id)
+    or campusclass_private.is_admin(college_id)
   )
 );
 revoke update on public.class_topics from public, anon, authenticated;
@@ -155,42 +155,42 @@ drop policy if exists "class managers delete stream posts" on public.class_strea
 create policy "stream posts visible to class members" on public.class_stream_posts
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and private.can_view_stream_post(id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.can_view_stream_post(id)
 );
 create policy "class managers create stream posts" on public.class_stream_posts
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and author_id = (select auth.uid())
   and (
-    private.is_faculty_in_class(college_id, class_id)
-    or private.is_admin(college_id)
+    campusclass_private.is_faculty_in_class(college_id, class_id)
+    or campusclass_private.is_admin(college_id)
   )
 );
 create policy "class managers update stream posts" on public.class_stream_posts
 for update to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_faculty_in_class(college_id, class_id)
-    or private.is_admin(college_id)
+    campusclass_private.is_faculty_in_class(college_id, class_id)
+    or campusclass_private.is_admin(college_id)
   )
 )
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_faculty_in_class(college_id, class_id)
-    or private.is_admin(college_id)
+    campusclass_private.is_faculty_in_class(college_id, class_id)
+    or campusclass_private.is_admin(college_id)
   )
 );
 create policy "class managers delete stream posts" on public.class_stream_posts
 for delete to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_faculty_in_class(college_id, class_id)
-    or private.is_admin(college_id)
+    campusclass_private.is_faculty_in_class(college_id, class_id)
+    or campusclass_private.is_admin(college_id)
   )
 );
 revoke update on public.class_stream_posts from public, anon, authenticated;
@@ -206,11 +206,11 @@ drop policy if exists "class managers remove stream targets" on public.stream_ta
 create policy "visible stream targets" on public.stream_targets
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
     (
       student_id = (select auth.uid())
-      and private.can_view_stream_post(post_id)
+      and campusclass_private.can_view_stream_post(post_id)
     )
     or exists (
       select 1
@@ -218,8 +218,8 @@ using (
       where p.id = stream_targets.post_id
         and p.college_id = stream_targets.college_id
         and (
-          private.is_faculty_in_class(p.college_id, p.class_id)
-          or private.is_admin(p.college_id)
+          campusclass_private.is_faculty_in_class(p.college_id, p.class_id)
+          or campusclass_private.is_admin(p.college_id)
         )
     )
   )
@@ -227,7 +227,7 @@ using (
 create policy "class managers target enrolled students" on public.stream_targets
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.class_stream_posts p
@@ -236,7 +236,7 @@ with check (
      and ce.class_id = p.class_id
      and ce.student_id = stream_targets.student_id
      and ce.status = 'active'
-    join public.profiles student
+    join public.campusclass_profiles student
       on student.id = ce.student_id
      and student.college_id = ce.college_id
      and student.role = 'student'
@@ -244,23 +244,23 @@ with check (
     where p.id = stream_targets.post_id
       and p.college_id = stream_targets.college_id
       and (
-        private.is_faculty_in_class(p.college_id, p.class_id)
-        or private.is_admin(p.college_id)
+        campusclass_private.is_faculty_in_class(p.college_id, p.class_id)
+        or campusclass_private.is_admin(p.college_id)
       )
   )
 );
 create policy "class managers remove stream targets" on public.stream_targets
 for delete to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.class_stream_posts p
     where p.id = stream_targets.post_id
       and p.college_id = stream_targets.college_id
       and (
-        private.is_faculty_in_class(p.college_id, p.class_id)
-        or private.is_admin(p.college_id)
+        campusclass_private.is_faculty_in_class(p.college_id, p.class_id)
+        or campusclass_private.is_admin(p.college_id)
       )
   )
 );
@@ -272,30 +272,30 @@ drop policy if exists "class managers remove stream attachments" on public.strea
 create policy "class managers add stream attachments" on public.stream_attachments
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.class_stream_posts p
     where p.id = stream_attachments.post_id
       and p.college_id = stream_attachments.college_id
       and (
-        private.is_faculty_in_class(p.college_id, p.class_id)
-        or private.is_admin(p.college_id)
+        campusclass_private.is_faculty_in_class(p.college_id, p.class_id)
+        or campusclass_private.is_admin(p.college_id)
       )
   )
 );
 create policy "class managers remove stream attachments" on public.stream_attachments
 for delete to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.class_stream_posts p
     where p.id = stream_attachments.post_id
       and p.college_id = stream_attachments.college_id
       and (
-        private.is_faculty_in_class(p.college_id, p.class_id)
-        or private.is_admin(p.college_id)
+        campusclass_private.is_faculty_in_class(p.college_id, p.class_id)
+        or campusclass_private.is_admin(p.college_id)
       )
   )
 );
@@ -306,7 +306,7 @@ drop policy if exists "class participants create stream comments" on public.stre
 create policy "class participants create stream comments" on public.stream_comments
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and author_id = (select auth.uid())
   and exists (
     select 1
@@ -317,7 +317,7 @@ with check (
       and p.published_at <= now()
       and (p.scheduled_at is null or p.scheduled_at <= now())
   )
-  and private.can_view_stream_post(post_id)
+  and campusclass_private.can_view_stream_post(post_id)
 );
 
 drop policy if exists "authors or class managers update stream comments" on public.stream_comments;
@@ -325,8 +325,8 @@ drop policy if exists "authors or class managers delete stream comments" on publ
 create policy "authors or class managers update stream comments" on public.stream_comments
 for update to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and private.can_view_stream_post(post_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.can_view_stream_post(post_id)
   and (
     author_id = (select auth.uid())
     or exists (
@@ -334,15 +334,15 @@ using (
       from public.class_stream_posts p
       where p.id = stream_comments.post_id
         and (
-          private.is_faculty_in_class(p.college_id, p.class_id)
-          or private.is_admin(p.college_id)
+          campusclass_private.is_faculty_in_class(p.college_id, p.class_id)
+          or campusclass_private.is_admin(p.college_id)
         )
     )
   )
 )
 with check (
-  college_id = (select private.current_college_id())
-  and private.can_view_stream_post(post_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.can_view_stream_post(post_id)
   and (
     author_id = (select auth.uid())
     or exists (
@@ -350,8 +350,8 @@ with check (
       from public.class_stream_posts p
       where p.id = stream_comments.post_id
         and (
-          private.is_faculty_in_class(p.college_id, p.class_id)
-          or private.is_admin(p.college_id)
+          campusclass_private.is_faculty_in_class(p.college_id, p.class_id)
+          or campusclass_private.is_admin(p.college_id)
         )
     )
   )
@@ -359,8 +359,8 @@ with check (
 create policy "authors or class managers delete stream comments" on public.stream_comments
 for delete to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and private.can_view_stream_post(post_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.can_view_stream_post(post_id)
   and (
     author_id = (select auth.uid())
     or exists (
@@ -368,8 +368,8 @@ using (
       from public.class_stream_posts p
       where p.id = stream_comments.post_id
         and (
-          private.is_faculty_in_class(p.college_id, p.class_id)
-          or private.is_admin(p.college_id)
+          campusclass_private.is_faculty_in_class(p.college_id, p.class_id)
+          or campusclass_private.is_admin(p.college_id)
         )
     )
   )
@@ -382,38 +382,38 @@ drop policy if exists "class members send chat" on public.class_messages;
 create policy "class members send chat" on public.class_messages
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and sender_id = (select auth.uid())
-  and private.is_class_member(class_id)
+  and campusclass_private.is_class_member(class_id)
 );
 drop policy if exists "sender or manager can moderate chat" on public.class_messages;
 drop policy if exists "senders and class managers update chat" on public.class_messages;
 create policy "senders and class managers update chat" on public.class_messages
 for update to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    (sender_id = (select auth.uid()) and private.is_class_member(class_id))
-    or private.is_admin(college_id)
-    or private.is_faculty_in_class(college_id, class_id)
+    (sender_id = (select auth.uid()) and campusclass_private.is_class_member(class_id))
+    or campusclass_private.is_admin(college_id)
+    or campusclass_private.is_faculty_in_class(college_id, class_id)
   )
 )
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
     (
       sender_id = (select auth.uid())
-      and private.is_class_member(class_id)
+      and campusclass_private.is_class_member(class_id)
       and deleted_at is null
     )
-    or private.is_admin(college_id)
-    or private.is_faculty_in_class(college_id, class_id)
+    or campusclass_private.is_admin(college_id)
+    or campusclass_private.is_faculty_in_class(college_id, class_id)
   )
 );
 revoke update on public.class_messages from public, anon, authenticated;
 grant update (body, deleted_at) on public.class_messages to authenticated;
 
-create or replace function private.set_class_message_edited_at()
+create or replace function campusclass_private.set_class_message_edited_at()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -426,11 +426,11 @@ begin
 end
 $$;
 
-revoke all on function private.set_class_message_edited_at() from public, anon, authenticated;
+revoke all on function campusclass_private.set_class_message_edited_at() from public, anon, authenticated;
 drop trigger if exists class_messages_set_edited_at on public.class_messages;
 create trigger class_messages_set_edited_at
 before update on public.class_messages
-for each row execute function private.set_class_message_edited_at();
+for each row execute function campusclass_private.set_class_message_edited_at();
 
 -- Students may only mark their own active-course published lessons complete.
 drop policy if exists "students manage own lesson progress" on public.lesson_progress;
@@ -440,15 +440,15 @@ create policy "students view own lesson progress" on public.lesson_progress
 for select to authenticated
 using (
   student_id = (select auth.uid())
-  and college_id = (select private.current_college_id())
-  and private.current_role() = 'student'
+  and college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.current_role() = 'student'
 );
 create policy "students complete published lessons" on public.lesson_progress
 for insert to authenticated
 with check (
   student_id = (select auth.uid())
-  and college_id = (select private.current_college_id())
-  and private.current_role() = 'student'
+  and college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.current_role() = 'student'
   and exists (
     select 1
     from public.course_lessons lesson
@@ -474,13 +474,13 @@ drop policy if exists "class members view published quizzes" on public.quizzes;
 create policy "class members view published quizzes" on public.quizzes
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_admin(college_id)
-    or private.is_faculty_in_class(college_id, class_id)
+    campusclass_private.is_admin(college_id)
+    or campusclass_private.is_faculty_in_class(college_id, class_id)
     or (
       status in ('published', 'closed')
-      and private.is_enrolled_in_class(class_id)
+      and campusclass_private.is_enrolled_in_class(class_id)
     )
   )
 );
@@ -492,36 +492,36 @@ drop policy if exists "class managers delete quizzes" on public.quizzes;
 create policy "class managers create quizzes" on public.quizzes
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and created_by = (select auth.uid())
   and (
-    private.is_admin(college_id)
-    or private.is_faculty_in_class(college_id, class_id)
+    campusclass_private.is_admin(college_id)
+    or campusclass_private.is_faculty_in_class(college_id, class_id)
   )
 );
 create policy "class managers update quizzes" on public.quizzes
 for update to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_admin(college_id)
-    or private.is_faculty_in_class(college_id, class_id)
+    campusclass_private.is_admin(college_id)
+    or campusclass_private.is_faculty_in_class(college_id, class_id)
   )
 )
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_admin(college_id)
-    or private.is_faculty_in_class(college_id, class_id)
+    campusclass_private.is_admin(college_id)
+    or campusclass_private.is_faculty_in_class(college_id, class_id)
   )
 );
 create policy "class managers delete quizzes" on public.quizzes
 for delete to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    private.is_admin(college_id)
-    or private.is_faculty_in_class(college_id, class_id)
+    campusclass_private.is_admin(college_id)
+    or campusclass_private.is_faculty_in_class(college_id, class_id)
   )
 );
 revoke update on public.quizzes from public, anon, authenticated;
@@ -536,18 +536,18 @@ revoke select (explanation) on public.quiz_questions from public, anon, authenti
 create policy "quiz questions visible to class staff and open students" on public.quiz_questions
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.quizzes q
     where q.id = quiz_questions.quiz_id
       and q.college_id = quiz_questions.college_id
       and (
-        private.is_admin(q.college_id)
-        or private.is_faculty_in_class(q.college_id, q.class_id)
+        campusclass_private.is_admin(q.college_id)
+        or campusclass_private.is_faculty_in_class(q.college_id, q.class_id)
         or (
           q.status = 'published'
-          and private.is_enrolled_in_class(q.class_id)
+          and campusclass_private.is_enrolled_in_class(q.class_id)
           and (q.opens_at is null or q.opens_at <= now())
           and (q.closes_at is null or q.closes_at > now())
         )
@@ -560,28 +560,28 @@ drop policy if exists "class managers manage quiz questions" on public.quiz_ques
 create policy "class managers manage quiz questions" on public.quiz_questions
 for all to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.quizzes q
     where q.id = quiz_questions.quiz_id
       and q.college_id = quiz_questions.college_id
       and (
-        private.is_admin(q.college_id)
-        or private.is_faculty_in_class(q.college_id, q.class_id)
+        campusclass_private.is_admin(q.college_id)
+        or campusclass_private.is_faculty_in_class(q.college_id, q.class_id)
       )
   )
 )
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.quizzes q
     where q.id = quiz_questions.quiz_id
       and q.college_id = quiz_questions.college_id
       and (
-        private.is_admin(q.college_id)
-        or private.is_faculty_in_class(q.college_id, q.class_id)
+        campusclass_private.is_admin(q.college_id)
+        or campusclass_private.is_faculty_in_class(q.college_id, q.class_id)
       )
   )
 );
@@ -617,8 +617,8 @@ as $$
    and q.college_id = qa.college_id
   where qa.quiz_id = _quiz_id
     and qa.student_id = (select auth.uid())
-    and private.current_role() = 'student'
-    and private.is_enrolled_in_class(q.class_id)
+    and campusclass_private.current_role() = 'student'
+    and campusclass_private.is_enrolled_in_class(q.class_id)
   order by qa.attempt_number desc
 $$;
 
@@ -629,7 +629,7 @@ drop policy if exists "students see released attempts and class managers see all
 create policy "students see released attempts and class managers see all" on public.quiz_attempts
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
     (student_id = (select auth.uid()) and released_at is not null)
     or exists (
@@ -638,8 +638,8 @@ using (
       where q.id = quiz_attempts.quiz_id
         and q.college_id = quiz_attempts.college_id
         and (
-          private.is_admin(q.college_id)
-          or private.is_faculty_in_class(q.college_id, q.class_id)
+          campusclass_private.is_admin(q.college_id)
+          or campusclass_private.is_faculty_in_class(q.college_id, q.class_id)
         )
     )
   )
@@ -670,7 +670,7 @@ declare
   v_keyed_question_count integer := 0;
   v_can_auto_grade boolean := false;
 begin
-  if v_user_id is null or private.current_role() is distinct from 'student' then
+  if v_user_id is null or campusclass_private.current_role() is distinct from 'student' then
     raise exception using errcode = '42501', message = 'Only active students may submit quiz attempts.';
   end if;
   if _quiz_id is null then
@@ -693,11 +693,11 @@ begin
   select q.* into v_quiz
   from public.quizzes q
   where q.id = _quiz_id
-    and q.college_id = private.current_college_id()
+    and q.college_id = campusclass_private.current_college_id()
     and q.status = 'published'
     and (q.opens_at is null or q.opens_at <= now())
     and (q.closes_at is null or q.closes_at > now());
-  if not found or not private.is_enrolled_in_class(v_quiz.class_id) then
+  if not found or not campusclass_private.is_enrolled_in_class(v_quiz.class_id) then
     raise exception using errcode = '42501', message = 'This quiz is unavailable to the current student.';
   end if;
 
@@ -906,20 +906,20 @@ drop policy if exists "students and admins view learning stats" on public.studen
 create policy "students and admins view learning stats" on public.student_learning_stats
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    (student_id = (select auth.uid()) and private.current_role() = 'student')
-    or private.is_admin(college_id)
+    (student_id = (select auth.uid()) and campusclass_private.current_role() = 'student')
+    or campusclass_private.is_admin(college_id)
     or exists (
       select 1
       from public.class_faculty f
       join public.class_enrollments e
         on e.college_id = f.college_id
        and e.class_id = f.class_id
-      join public.profiles faculty
+      join public.campusclass_profiles faculty
         on faculty.id = f.faculty_id
        and faculty.college_id = f.college_id
-      join public.profiles student
+      join public.campusclass_profiles student
         on student.id = e.student_id
        and student.college_id = e.college_id
       where f.faculty_id = (select auth.uid())
@@ -940,10 +940,10 @@ drop policy if exists "active course catalog and managed courses visible" on pub
 create policy "active course catalog and managed courses visible" on public.courses
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
     status = 'active'
-    or private.can_manage_course(college_id, subject_id)
+    or campusclass_private.can_manage_course(college_id, subject_id)
   )
 );
 
@@ -954,24 +954,24 @@ drop policy if exists "course managers delete courses" on public.courses;
 create policy "course managers create courses" on public.courses
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
-  and private.can_manage_course(college_id, subject_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.can_manage_course(college_id, subject_id)
 );
 create policy "course managers update courses" on public.courses
 for update to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and private.can_manage_course(college_id, subject_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.can_manage_course(college_id, subject_id)
 )
 with check (
-  college_id = (select private.current_college_id())
-  and private.can_manage_course(college_id, subject_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.can_manage_course(college_id, subject_id)
 );
 create policy "course managers delete courses" on public.courses
 for delete to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and private.can_manage_course(college_id, subject_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.can_manage_course(college_id, subject_id)
 );
 revoke update on public.courses from public, anon, authenticated;
 grant update (title, description, syllabus, cover_path, status) on public.courses to authenticated;
@@ -981,7 +981,7 @@ drop policy if exists "active course modules visible" on public.course_modules;
 create policy "active course modules visible" on public.course_modules
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.courses c
@@ -989,7 +989,7 @@ using (
       and c.college_id = course_modules.college_id
       and (
         c.status = 'active'
-        or private.can_manage_course(c.college_id, c.subject_id)
+        or campusclass_private.can_manage_course(c.college_id, c.subject_id)
       )
   )
 );
@@ -1001,43 +1001,43 @@ drop policy if exists "course managers delete modules" on public.course_modules;
 create policy "course managers insert modules" on public.course_modules
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1 from public.courses c
     where c.id = course_modules.course_id
       and c.college_id = course_modules.college_id
-      and private.can_manage_course(c.college_id, c.subject_id)
+      and campusclass_private.can_manage_course(c.college_id, c.subject_id)
   )
 );
 create policy "course managers update modules" on public.course_modules
 for update to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1 from public.courses c
     where c.id = course_modules.course_id
       and c.college_id = course_modules.college_id
-      and private.can_manage_course(c.college_id, c.subject_id)
+      and campusclass_private.can_manage_course(c.college_id, c.subject_id)
   )
 )
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1 from public.courses c
     where c.id = course_modules.course_id
       and c.college_id = course_modules.college_id
-      and private.can_manage_course(c.college_id, c.subject_id)
+      and campusclass_private.can_manage_course(c.college_id, c.subject_id)
   )
 );
 create policy "course managers delete modules" on public.course_modules
 for delete to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1 from public.courses c
     where c.id = course_modules.course_id
       and c.college_id = course_modules.college_id
-      and private.can_manage_course(c.college_id, c.subject_id)
+      and campusclass_private.can_manage_course(c.college_id, c.subject_id)
   )
 );
 revoke update on public.course_modules from public, anon, authenticated;
@@ -1048,7 +1048,7 @@ drop policy if exists "published lessons and managed lessons visible" on public.
 create policy "published lessons and managed lessons visible" on public.course_lessons
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.course_modules m
@@ -1059,7 +1059,7 @@ using (
       and m.college_id = course_lessons.college_id
       and (
         (c.status = 'active' and course_lessons.is_published)
-        or private.can_manage_course(c.college_id, c.subject_id)
+        or campusclass_private.can_manage_course(c.college_id, c.subject_id)
       )
   )
 );
@@ -1071,7 +1071,7 @@ drop policy if exists "course managers delete lessons" on public.course_lessons;
 create policy "course managers insert lessons" on public.course_lessons
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.course_modules m
@@ -1080,13 +1080,13 @@ with check (
      and c.college_id = m.college_id
     where m.id = course_lessons.module_id
       and m.college_id = course_lessons.college_id
-      and private.can_manage_course(c.college_id, c.subject_id)
+      and campusclass_private.can_manage_course(c.college_id, c.subject_id)
   )
 );
 create policy "course managers update lessons" on public.course_lessons
 for update to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.course_modules m
@@ -1095,11 +1095,11 @@ using (
      and c.college_id = m.college_id
     where m.id = course_lessons.module_id
       and m.college_id = course_lessons.college_id
-      and private.can_manage_course(c.college_id, c.subject_id)
+      and campusclass_private.can_manage_course(c.college_id, c.subject_id)
   )
 )
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.course_modules m
@@ -1108,13 +1108,13 @@ with check (
      and c.college_id = m.college_id
     where m.id = course_lessons.module_id
       and m.college_id = course_lessons.college_id
-      and private.can_manage_course(c.college_id, c.subject_id)
+      and campusclass_private.can_manage_course(c.college_id, c.subject_id)
   )
 );
 create policy "course managers delete lessons" on public.course_lessons
 for delete to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and exists (
     select 1
     from public.course_modules m
@@ -1123,7 +1123,7 @@ using (
      and c.college_id = m.college_id
     where m.id = course_lessons.module_id
       and m.college_id = course_lessons.college_id
-      and private.can_manage_course(c.college_id, c.subject_id)
+      and campusclass_private.can_manage_course(c.college_id, c.subject_id)
   )
 );
 revoke update on public.course_lessons from public, anon, authenticated;
@@ -1137,20 +1137,20 @@ drop policy if exists "admins revoke achievement awards" on public.student_achie
 create policy "students view own achievements" on public.student_achievements
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
-    (student_id = (select auth.uid()) and private.current_role() = 'student')
-    or private.is_admin(college_id)
+    (student_id = (select auth.uid()) and campusclass_private.current_role() = 'student')
+    or campusclass_private.is_admin(college_id)
   )
 );
 create policy "admins award achievements" on public.student_achievements
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
-  and private.is_admin(college_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.is_admin(college_id)
   and exists (
     select 1
-    from public.profiles student
+    from public.campusclass_profiles student
     where student.id = student_achievements.student_id
       and student.college_id = student_achievements.college_id
       and student.role = 'student'
@@ -1160,8 +1160,8 @@ with check (
 create policy "admins revoke achievement awards" on public.student_achievements
 for delete to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and private.is_admin(college_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.is_admin(college_id)
 );
 revoke update on public.student_achievements from public, anon, authenticated;
 
@@ -1171,10 +1171,10 @@ drop policy if exists "students and admins view certificates" on public.academic
 create policy "students and admins view certificates" on public.academic_certificates
 for select to authenticated
 using (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and (
     student_id = (select auth.uid())
-    or private.is_admin(college_id)
+    or campusclass_private.is_admin(college_id)
   )
 );
 drop policy if exists "admins issue and revoke certificates" on public.academic_certificates;
@@ -1183,11 +1183,11 @@ drop policy if exists "admins revoke certificates" on public.academic_certificat
 create policy "admins issue certificates" on public.academic_certificates
 for insert to authenticated
 with check (
-  college_id = (select private.current_college_id())
+  college_id = (select campusclass_private.current_college_id())
   and issued_by = (select auth.uid())
-  and private.is_admin(college_id)
+  and campusclass_private.is_admin(college_id)
   and exists (
-    select 1 from public.profiles student
+    select 1 from public.campusclass_profiles student
     where student.id = academic_certificates.student_id
       and student.college_id = academic_certificates.college_id
       and student.role = 'student'
@@ -1197,12 +1197,12 @@ with check (
 create policy "admins revoke certificates" on public.academic_certificates
 for update to authenticated
 using (
-  college_id = (select private.current_college_id())
-  and private.is_admin(college_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.is_admin(college_id)
 )
 with check (
-  college_id = (select private.current_college_id())
-  and private.is_admin(college_id)
+  college_id = (select campusclass_private.current_college_id())
+  and campusclass_private.is_admin(college_id)
   and revoked_at is not null
 );
 revoke update, delete on public.academic_certificates from public, anon, authenticated;
@@ -1220,7 +1220,7 @@ begin
   ] loop
     execute format('drop trigger if exists %I_set_updated_at on public.%I', table_name, table_name);
     execute format(
-      'create trigger %I_set_updated_at before update on public.%I for each row execute function private.set_updated_at()',
+      'create trigger %I_set_updated_at before update on public.%I for each row execute function campusclass_private.set_updated_at()',
       table_name,
       table_name
     );

@@ -9,7 +9,7 @@ create table if not exists public.ai_request_usage (
   window_start timestamptz not null,
   request_count integer not null default 1 check (request_count between 1 and 30),
   primary key (college_id,user_id,window_start),
-  foreign key (college_id,user_id) references public.profiles(college_id,id) on delete cascade
+  foreign key (college_id,user_id) references public.campusclass_profiles(college_id,id) on delete cascade
 );
 alter table public.ai_request_usage enable row level security;
 revoke all on public.ai_request_usage from public,anon,authenticated;
@@ -29,7 +29,7 @@ begin
   end if;
   -- Refuse suspended/moved profiles even when a stale server session exists.
   if not exists (
-    select 1 from public.profiles p
+    select 1 from public.campusclass_profiles p
     where p.id=p_user_id and p.college_id=p_college_id and p.status='active'
   ) then
     return false;

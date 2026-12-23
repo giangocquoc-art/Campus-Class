@@ -21,7 +21,7 @@ create table if not exists public.study_materials (
  unique(college_id,id),
  foreign key(college_id,class_id) references public.classes(college_id,id) on delete cascade,
  foreign key(college_id,subject_id) references public.subjects(college_id,id) on delete restrict,
- foreign key(college_id,created_by) references public.profiles(college_id,id) on delete restrict
+ foreign key(college_id,created_by) references public.campusclass_profiles(college_id,id) on delete restrict
 );
 create table if not exists public.study_material_versions (
  id uuid primary key default gen_random_uuid(),
@@ -39,7 +39,7 @@ create table if not exists public.study_material_versions (
  unique(material_id,version),
  unique(college_id,id),
  foreign key(college_id,material_id) references public.study_materials(college_id,id) on delete cascade,
- foreign key(college_id,created_by) references public.profiles(college_id,id) on delete restrict
+ foreign key(college_id,created_by) references public.campusclass_profiles(college_id,id) on delete restrict
 );
 create table if not exists public.study_material_chunks (
  id uuid primary key default gen_random_uuid(),
@@ -63,7 +63,7 @@ create table if not exists public.study_material_progress (
  updated_at timestamptz not null default now(),
  primary key(material_id,student_id),
  foreign key(college_id,material_id) references public.study_materials(college_id,id) on delete cascade,
- foreign key(college_id,student_id) references public.profiles(college_id,id) on delete cascade
+ foreign key(college_id,student_id) references public.campusclass_profiles(college_id,id) on delete cascade
 );
 create table if not exists public.study_material_bookmarks (
  college_id uuid not null,
@@ -74,7 +74,7 @@ create table if not exists public.study_material_bookmarks (
  created_at timestamptz not null default now(),
  primary key(material_id,student_id,page_number),
  foreign key(college_id,material_id) references public.study_materials(college_id,id) on delete cascade,
- foreign key(college_id,student_id) references public.profiles(college_id,id) on delete cascade
+ foreign key(college_id,student_id) references public.campusclass_profiles(college_id,id) on delete cascade
 );
 create index if not exists study_materials_class_idx on public.study_materials(college_id,class_id,status,created_at desc);
 create index if not exists study_material_versions_material_idx on public.study_material_versions(material_id,version desc);
@@ -95,16 +95,16 @@ on conflict(id) do update set public=false,file_size_limit=excluded.file_size_li
 -- Never expose the library bucket with public file URLs. Client uploads
 -- use short-lived, single-object signed upload tokens created by a staff API.
 -- All file previews/downloads use staff/student-authenticated signed URLs.
-create or replace function private.can_read_study_material(p_college uuid,p_material uuid)
+create or replace function campusclass_private.can_read_study_material(p_college uuid,p_material uuid)
 returns boolean language sql stable security definer set search_path=''
 as $body$
  select exists (
   select 1 from public.study_materials m
   where m.id=p_material and m.college_id=p_college
-   and p_college=(select private.current_college_id())
+   and p_college=(select campusclass_private.current_college_id())
    and (
-     (m.status='published' and private.can_access_class(m.class_id))
-     or private.is_admin(p_college)
+     (m.status='published' and campusclass_private.can_access_class(m.class_id))
+     or campusclass_private.is_admin(p_college)
      or exists (
        select 1 from public.class_faculty f
        where f.college_id=p_college and f.class_id=m.class_id
@@ -132,23 +132,23 @@ grant usage on schema public to service_role;
 
 drop policy if exists "library material visibility" on public.study_materials;
 create policy "library material visibility" on public.study_materials
- for select to authenticated using(private.can_read_study_material(college_id,id));
+ for select to authenticated using(campusclass_private.can_read_study_material(college_id,id));
 drop policy if exists "library version visibility" on public.study_material_versions;
 create policy "library version visibility" on public.study_material_versions
- for select to authenticated using(private.can_read_study_material(college_id,material_id));
+ for select to authenticated using(campusclass_private.can_read_study_material(college_id,material_id));
 drop policy if exists "library chunk visibility" on public.study_material_chunks;
 create policy "library chunk visibility" on public.study_material_chunks
- for select to authenticated using(private.can_read_study_material(college_id,material_id));
+ for select to authenticated using(campusclass_private.can_read_study_material(college_id,material_id));
 drop policy if exists "library progress visibility" on public.study_material_progress;
 create policy "library progress visibility" on public.study_material_progress
  for select to authenticated using(
-  college_id=(select private.current_college_id())
-  and (student_id=(select auth.uid()) or private.is_admin(college_id))
+  college_id=(select campusclass_private.current_college_id())
+  and (student_id=(select auth.uid()) or campusclass_private.is_admin(college_id))
 );
 drop policy if exists "library bookmark visibility" on public.study_material_bookmarks;
 create policy "library bookmark visibility" on public.study_material_bookmarks
  for select to authenticated using(
-  student_id=(select auth.uid()) and college_id=(select private.current_college_id())
+  student_id=(select auth.uid()) and college_id=(select campusclass_private.current_college_id())
 );
 
 -- Signed uploads rely on the server-created token. There is no public

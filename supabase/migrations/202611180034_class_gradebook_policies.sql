@@ -12,7 +12,7 @@ create table if not exists public.class_gradebook_policies (
   updated_at timestamptz not null default now(),
   primary key(college_id,class_id),
   foreign key (college_id,class_id) references public.classes(college_id,id) on delete cascade,
-  foreign key (college_id,updated_by) references public.profiles(college_id,id) on delete restrict,
+  foreign key (college_id,updated_by) references public.campusclass_profiles(college_id,id) on delete restrict,
   constraint class_gradebook_policy_weights_check check(
     assignment_weight between 0 and 100
     and project_weight between 0 and 100

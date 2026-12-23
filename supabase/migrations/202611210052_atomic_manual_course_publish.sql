@@ -16,7 +16,7 @@ declare
   v_chapter_pos integer := 0;
   v_lesson_pos integer;
 begin
-  select role::text into v_role from public.profiles
+  select role::text into v_role from public.campusclass_profiles
   where id=p_actor_id and college_id=p_college_id and status='active';
   if v_role is null or v_role not in ('admin','faculty') then
     raise exception using errcode='42501', message='Active faculty or administrator required.';
