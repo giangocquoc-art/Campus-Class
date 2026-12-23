@@ -20,7 +20,7 @@ export function NotificationList({ initial, userId }: { initial: NotificationRow
   useEffect(()=>{
     const db=createClient();
     const channel=db.channel("notifications-inbox-"+userId)
-      .on("postgres_changes",{event:"*",schema:"public",table:"notifications",
+      .on("postgres_changes",{event:"*",schema:"public",table:"campusclass_notifications",
         filter:"user_id=eq."+userId},()=>{void refresh();}).subscribe();
     const interval=window.setInterval(()=>{void refresh();},20_000);
     return()=>{window.clearInterval(interval);void db.removeChannel(channel);};

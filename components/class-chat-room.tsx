@@ -190,7 +190,7 @@ export function ClassChatRoom({
     const timeout = setTimeout(async () => {
       const db = createClient();
       const { data, error } = await db.from("class_messages")
-        .select("id,body,sender_id,created_at,edited_at,deleted_at,parent_id,pinned_at,attachment_name,profiles!class_messages_college_id_sender_id_fkey(full_name)")
+        .select("id,body,sender_id,created_at,edited_at,deleted_at,parent_id,pinned_at,attachment_name,profiles:campusclass_profiles!class_messages_college_id_sender_id_fkey(full_name)")
         .eq("college_id", collegeId)
         .eq("class_id", classId)
         .is("deleted_at", null)
@@ -292,7 +292,7 @@ export function ClassChatRoom({
               }) ?? null);
             } else {
               const { data: refreshed } = await db.from("class_messages")
-                .select("id,body,sender_id,created_at,edited_at,deleted_at,parent_id,pinned_at,attachment_name,profiles!class_messages_college_id_sender_id_fkey(full_name)")
+                .select("id,body,sender_id,created_at,edited_at,deleted_at,parent_id,pinned_at,attachment_name,profiles:campusclass_profiles!class_messages_college_id_sender_id_fkey(full_name)")
                 .eq("college_id", collegeId)
                 .eq("id", row.id)
                 .maybeSingle();
@@ -349,7 +349,7 @@ export function ClassChatRoom({
     let error: { code: string; message: string } | null;
     try {
       const result = await db.from("class_messages")
-        .select("id,body,sender_id,created_at,edited_at,deleted_at,parent_id,pinned_at,attachment_name,profiles!class_messages_college_id_sender_id_fkey(full_name)")
+        .select("id,body,sender_id,created_at,edited_at,deleted_at,parent_id,pinned_at,attachment_name,profiles:campusclass_profiles!class_messages_college_id_sender_id_fkey(full_name)")
         .eq("college_id", collegeId)
         .eq("class_id", classId)
         .is("deleted_at", null)
